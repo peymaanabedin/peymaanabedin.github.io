@@ -1,6 +1,6 @@
 /* Recovery deliberately has no module imports and never changes user storage. */
 (function(){
-  const VERSION='3.2.2-4fa116eb64eaab1a';
+  const VERSION='3.3.0-0efb6d23bc37cf9b';
   const status=document.getElementById('repairStatus'),retry=document.getElementById('repairRetry'),open=document.getElementById('repairOpen');
   let busy=false;
   function inspect(worker){return new Promise(resolve=>{

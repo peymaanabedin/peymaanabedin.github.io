@@ -1,11 +1,11 @@
 {
   "name": "neshana-pwa",
-  "version": "3.2.2",
+  "version": "3.3.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check dist/app.mjs && node --check dist/core.mjs && node --check dist/coordinates.mjs && node --check dist/offline.mjs && node --check dist/elevation.mjs && node --check dist/map-source.mjs && node --check dist/map-render.mjs && node --check dist/share-card.mjs && node --check dist/photos.mjs && node --check dist/sw.js && node --check dist/bootstrap.js && node --check dist/repair.js",
+    "check": "node --check dist/app.mjs && node --check dist/journeys.mjs && node --check dist/core.mjs && node --check dist/coordinates.mjs && node --check dist/offline.mjs && node --check dist/elevation.mjs && node --check dist/map-source.mjs && node --check dist/map-render.mjs && node --check dist/share-card.mjs && node --check dist/photos.mjs && node --check dist/sw.js && node --check dist/bootstrap.js && node --check dist/repair.js",
     "build:vendor": "node scripts/build-vendor.mjs",
     "build": "npm run build:vendor && node scripts/build-release.mjs",
     "verify": "npm run build && npm run check && npm test",

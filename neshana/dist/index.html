@@ -21,7 +21,7 @@
   <script src="./theme.js"></script>
   <script src="./bootstrap.js"></script>
   <script src="./vendor/leaflet.js" defer></script>
-  <script id="app-entry" type="module" src="./app-PXGCVB6U.mjs"></script>
+  <script id="app-entry" type="module" src="./app-NEYK3WSC.mjs"></script>
 </head>
 <body>
 <aside id="startupRecovery" class="startup-recovery" role="alert" hidden><strong>راه‌اندازی نشانا کامل نشد.</strong><span>نسخهٔ تازه را دریافت کن؛ مکان‌ها و عکس‌ها حفظ می‌شوند.</span><a href="./repair.html">به‌روزرسانی و باز کردن نشانا</a></aside>
@@ -66,7 +66,13 @@
       <div class="page-heading"><div class="saved-title-row"><h1 id="savedTitle" data-t="savedPlaces">مکان‌های من</h1><span id="savedCount" class="count-pill"></span></div><button class="button soft square" id="addSaved" aria-label="افزودن مکان" data-label="addPlace"><i data-icon="plus"></i></button></div>
       <label class="search-field"><i data-icon="search"></i><input id="savedSearch" type="search" placeholder="جستجو بین مکان‌ها…" data-ph="savedSearch" aria-label="جستجوی مکان‌های ذخیره‌شده" data-label="savedSearch"></label>
       <div class="filter-toolbar"><button class="filter-button" id="filterButton"><i data-icon="filter"></i><span id="filterLabel">همهٔ دسته‌ها</span><i data-icon="chevron"></i></button><button class="text-button" id="clearFilters" hidden data-t="clearFilters">پاک کردن فیلتر</button></div>
-      <div class="list-toolbar"><span id="resultCount"></span><label class="sort-control"><i data-icon="sort"></i><select id="sortSelect" aria-label="مرتب‌سازی" data-label="sort"><option value="newest" data-t="newest">جدیدترین</option><option value="oldest" data-t="oldest">قدیمی‌ترین</option><option value="name" data-t="byName">نام مکان</option><option value="distance" data-t="nearest">نزدیک‌ترین</option></select></label></div>
+      <section class="journey-origin" id="journeyPanel" aria-labelledby="journeyTitle" hidden>
+        <div class="journey-origin-main"><span class="journey-origin-icon"><i data-icon="locate"></i></span><div><h2 id="journeyTitle">از موقعیت فعلی تو</h2><p id="journeyStatus" role="status" aria-live="polite">زمان و مسافت رانندگی تا نشان‌هایت را ببین.</p></div><button class="journey-refresh" id="refreshJourneys" type="button"><i data-icon="locate"></i><span>محاسبه مسیرها</span></button></div>
+        <p id="journeyError" class="journey-error" role="alert" hidden></p>
+        <p class="journey-note"><span data-t="journeyEstimate">زمان تخمینی، بدون ترافیک زنده.</span> <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">OSRM</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer" data-t="fixMap">اصلاح نقشه</a></p>
+        <p class="journey-disclosure" data-t="journeyDisclosure">با زدن محاسبه، موقعیت دستگاه و مختصات نشان‌های این صفحه برای سرویس مسیر ارسال می‌شود.</p>
+      </section>
+      <div class="list-toolbar"><span id="resultCount"></span><label class="sort-control"><i data-icon="sort"></i><select id="sortSelect" aria-label="مرتب‌سازی" data-label="sort"><option value="newest" data-t="newest">جدیدترین</option><option value="oldest" data-t="oldest">قدیمی‌ترین</option><option value="name" data-t="byName">نام مکان</option><option value="distance" data-t="nearest">نزدیک‌ترین (فاصلهٔ مستقیم)</option></select></label></div>
       <div id="savedList" class="saved-list" aria-live="polite"></div>
       <button id="loadMore" class="button soft full" data-t="loadMore" hidden>نمایش بیشتر</button>
     </section>
@@ -92,7 +98,7 @@
       <button class="install-card" data-action="install"><img src="./assets/icons/icon-192.png" alt="" width="48" height="48"><span><strong data-t="alwaysWithYou">همیشه همراهت</strong><small data-t="installHint">نشانا را به صفحهٔ اصلی اضافه کن</small></span><i data-icon="plus"></i></button>
       <div class="privacy-card"><i data-icon="shield"></i><div><strong data-t="privacyHeading">داده‌های تو، روی گوشی تو</strong><p data-t="privacySummary">مکان‌ها، یادداشت‌ها و عکس‌ها در حافظهٔ همین دستگاه ذخیره می‌شوند و برای ما ارسال نمی‌شوند. نقشهٔ آنلاین، دریافت محدوده و جستجوی آنلاین از سرویس‌های بیرونی استفاده می‌کنند؛ اشتراک‌گذاری فقط با انتخاب خودت انجام می‌شود.</p><button class="text-button" id="privacyBtn" data-t="privacy">جزئیات حریم خصوصی</button></div></div>
       <div class="settings-group"><button class="setting-link" id="aboutBtn"><i data-icon="info"></i><span data-t="about">دربارهٔ نشانا</span><i data-icon="chevron"></i></button></div>
-      <footer class="credits"><b data-t="appVersion">نشانا · نسخهٔ ۳٫۲٫۱</b><span data-t="developerShort">ساختهٔ پیمان عابدین پور</span></footer>
+      <footer class="credits"><b data-t="appVersion">نشانا · نسخهٔ ۳٫۳٫۰</b><span data-t="developerShort">ساختهٔ پیمان عابدین پور</span></footer>
     </section>
   </aside>
 </main>

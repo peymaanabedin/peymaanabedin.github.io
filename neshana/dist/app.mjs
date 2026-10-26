@@ -5,6 +5,7 @@ import {loadGeoid,seaLevelHeight} from './elevation.mjs';
 import {onlineMapSource} from './map-source.mjs';
 import {esc,icon,categoryIcon,paintIcons,EN} from './ui.mjs';
 import {PhotoStore,preparePhoto,photoBackup,preparePhotoImport,commitPhotoChange,MAX_BACKUP_BYTES} from './photos.mjs';
+import {JourneyRouter,ROUTE_BATCH_SIZE,pointKey,freshPosition,googleDirections,kilometres,travelTime,arrivalTime} from './journeys.mjs';
 const $=id=>document.getElementById(id);
 const all=(s,root=document)=>[...root.querySelectorAll(s)];
 let storage;try{storage=window.localStorage;}catch{storage={getItem(){throw Error('storage');},setItem(){throw Error('storage');}};}
@@ -12,6 +13,8 @@ let initial=loadState(storage),state=initial.state,current=null,tab='map',catego
 let map,tileLayer,currentMarker,accuracyCircle,markerLayer,geoBusy=false,mapIsReady=false,tileErrors=0;
 let searchTimer,searchController,pointController,categoryBack=null,onlineLayer=null,onlineFailed=false;
 let toastTimer,sheetSeq=0,scrollBeforeSheet=0,searchSeq=0,pointSeq=0,deferredPrompt,swRegistration;
+let devicePosition=null,journeyEnabled=false,journeyGeoBusy=false,journeyError='',journeyKey='',journeyController=null;
+const journeyRouter=new JourneyRouter(),journeyStates=new Map();
 const photoStore=new PhotoStore(),photoViews=new Map();let sheetCleanup=()=>{},sheetLocked=false;
 function releasePhotos(slot){const old=photoViews.get(slot);old?.urls.forEach(url=>URL.revokeObjectURL(url));photoViews.delete(slot);}
 function showPhotos(root,slot){
@@ -80,6 +83,7 @@ function switchTab(next,{scroll=true}={}){
   history.replaceState(null,'',`#${next}`);
   if(scroll){$('panel').scrollTop=0;window.scrollTo({top:0,behavior:'instant'});}
   if(next==='saved')renderList();else releasePhotos('list');
+  syncJourneys();
   if(map)requestAnimationFrame(()=>map.invalidateSize({pan:false}));
 }
 function button(label,iconName,action,className='button soft'){
@@ -94,12 +98,13 @@ function openSheet(title,html){
   $('sheetContent').scrollTop=0;
   // Focusing the close control avoids opening the keyboard before the user chooses a field on iOS.
   $('closeSheet').focus({preventScroll:true});
+  syncJourneys();
   return sheetSeq;
 }
 function closeSheet(){if(!sheetLocked)$('sheet').close();}
 $('closeSheet').addEventListener('click',closeSheet);
 $('sheet').addEventListener('cancel',e=>{if(sheetLocked)e.preventDefault();});
-$('sheet').addEventListener('close',()=>{if($('sheet').open)return;sheetCleanup();sheetCleanup=()=>{};releasePhotos('sheet');sheetSeq++;Object.assign(document.body.style,{overflow:'',position:'',top:'',width:''});window.scrollTo({top:scrollBeforeSheet,behavior:'instant'});});
+$('sheet').addEventListener('close',()=>{if($('sheet').open)return;sheetCleanup();sheetCleanup=()=>{};releasePhotos('sheet');sheetSeq++;Object.assign(document.body.style,{overflow:'',position:'',top:'',width:''});window.scrollTo({top:scrollBeforeSheet,behavior:'instant'});syncJourneys();});
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')){const r=$('sheet').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeSheet();}});
 function confirmAction(title,message,action,{danger=false,label}={}){
   openSheet(title,`<p class="confirm-message">${esc(message)}</p><div class="form-actions"><button class="button soft" id="confirmCancel">${say('انصراف','Cancel')}</button><button class="button ${danger?'danger':'primary'}" id="confirmAccept">${esc(label||say('تأیید','Confirm'))}</button></div>`);
@@ -200,15 +205,114 @@ async function resolveAddress(p,version){
   catch{if(version===pointSeq&&current){text('currentAddress',say('آدرس در دسترس نیست؛ مختصات بدون آدرس هم ذخیره می‌شود.','Address is unavailable. You can save the coordinates.'));}}
 }
 let locationSession=new LocationSession(navigator.geolocation,{
-  onFix(p){selectPoint(p,{resolve:false});},
-  onEnd(){geoBusy=false;renderCurrent();if(current)resolveAddress(current,pointSeq);},
+  onFix(p){rememberDevicePosition(p);selectPoint(p,{resolve:false});},
+  onEnd(){geoBusy=false;renderCurrent();if(tab==='saved')renderList();else syncJourneys();if(current)resolveAddress(current,pointSeq);},
   onError(error){geoBusy=false;renderCurrent();const fa=error.code===1?'دسترسی به موقعیت بسته است. در تنظیمات Safari یا تنظیمات حریم خصوصی آیفون، دسترسی Location را فعال کنید؛ سپس دوباره تلاش کنید.':error.code===3?'زمان موقعیت‌یابی تمام شد. نزدیک پنجره یا فضای باز دوباره تلاش کنید، یا نقطه را دستی انتخاب کنید.':'موقعیت دستگاه در دسترس نیست. تنظیمات Location Services و اتصال دستگاه را بررسی کنید.';const en=error.code===1?'Location access is blocked. Enable Location for Safari in iPhone settings, then try again.':error.code===3?'Location timed out. Try near a window or outdoors, or choose a point manually.':'Location is unavailable. Check Location Services and try again.';text('geoError',say(fa,en));$('geoError').hidden=false;}
 });
 function stopLocation(){locationSession.stop();geoBusy=false;renderCurrent();}
 function locate(){
   if(geoBusy){stopLocation();return;}
   if(!window.isSecureContext||!navigator.geolocation){text('geoError',say('برای موقعیت‌یابی، برنامه را از آدرس HTTPS و در مرورگر باز کنید.','Open the app over HTTPS in a browser to use location.'));$('geoError').hidden=false;return;}
-  $('geoError').hidden=true;$('mapSearchInput')?.blur();switchTab('map');geoBusy=true;renderCurrent();locationSession.start();
+  stopJourneyLocation();$('geoError').hidden=true;$('mapSearchInput')?.blur();switchTab('map');geoBusy=true;renderCurrent();locationSession.start();
+}
+
+// The selected map pin is a destination. Only a device GPS fix can become the
+// journey origin; selecting, editing or opening a saved pin never replaces it.
+function rememberDevicePosition(p){
+  journeyController?.abort();journeyController=null;journeyKey='';journeyStates.clear();
+  devicePosition={...p};journeyError='';paintJourneys();
+}
+const journeyLocation=new LocationSession(navigator.geolocation,{
+  onFix(p){rememberDevicePosition(p);},
+  onEnd(){journeyGeoBusy=false;if(tab==='saved')renderList();else syncJourneys();},
+  onError(error){
+    journeyGeoBusy=false;
+    journeyError=error.code===1?say('اجازهٔ موقعیت‌یابی بسته است. دسترسی موقعیت این سایت را در تنظیمات مرورگر فعال کن.','Location permission is blocked. Allow location for this site in your browser settings.'):
+      error.code===3?say('موقعیت‌یابی طول کشید. در فضای باز دوباره تلاش کن.','Location timed out. Try again outdoors.'):
+      say('موقعیت فعلی در دسترس نیست. GPS دستگاه را بررسی کن و دوباره تلاش کن.','Your location is unavailable. Check device location services and try again.');
+    syncJourneys();
+  }
+});
+function stopJourneyLocation(){journeyLocation.stop();journeyGeoBusy=false;paintJourneys();}
+function locateJourneys(){
+  if(journeyGeoBusy){stopJourneyLocation();syncJourneys();return;}
+  if(!window.isSecureContext||!navigator.geolocation){
+    journeyError=say('برای محاسبه از موقعیت فعلی، برنامه را با HTTPS باز کن و اجازهٔ موقعیت‌یابی بده.','Open the app over HTTPS and allow location to calculate from your position.');paintJourneys();return;
+  }
+  journeyEnabled=true;stopLocation();journeyController?.abort();journeyController=null;journeyKey='';journeyStates.clear();
+  devicePosition=null;journeyError='';journeyGeoBusy=true;paintJourneys();journeyLocation.start();
+}
+function journeyMarkup(p){
+  return `<div class="journey-summary" data-journey-id="${esc(p.id)}"><div class="journey-metrics"><div class="journey-metric">${icon('clock')}<span><small>${say('زمان تا مقصد','Time to destination')}</small><strong class="journey-time-value">—</strong></span></div><div class="journey-metric">${icon('route')}<span><small>${say('مسافت جاده‌ای','Road distance')}</small><strong class="journey-distance-value">—</strong></span></div></div><div class="journey-caption"><span class="journey-kind"></span><span class="journey-arrival"></span></div></div>`;
+}
+function paintJourneys(){
+  const origin=freshPosition(devicePosition)?devicePosition:null;
+  $('sortSelect').querySelector('[value=distance]').disabled=!origin;
+  $('journeyPanel').hidden=!state.places.length;
+  text('journeyTitle',say('از موقعیت فعلی تو','From your current location'));
+  const label=journeyGeoBusy?say('توقف','Stop'):origin&&journeyEnabled?say('به‌روزرسانی','Refresh'):say('محاسبه مسیرها','Calculate routes');
+  $('refreshJourneys').innerHTML=icon(journeyGeoBusy?'close':'locate')+`<span>${label}</span>`;
+  $('refreshJourneys').setAttribute('aria-label',journeyGeoBusy?say('توقف موقعیت‌یابی مسیرها','Stop locating for routes'):say('محاسبهٔ مسیرها از موقعیت فعلی دستگاه','Calculate routes from the current device location'));
+  $('journeyPanel').dataset.state=journeyGeoBusy?'locating':origin?'ready':'idle';
+  text('journeyError',journeyError);$('journeyError').hidden=!journeyError;
+  all('[data-journey-error]').forEach(el=>{el.textContent=journeyError;el.hidden=!journeyError;});
+  const busy=[...journeyStates.values()].some(s=>s==='loading');
+  let status=journeyGeoBusy?say('در حال یافتن موقعیت دستگاه…','Finding your device location…'):
+    !origin?devicePosition?say('موقعیت قبلی قدیمی شده؛ موقعیتت را تازه کن.','Your previous location is old. Refresh your position.'):say('زمان و مسافت رانندگی تا نشان‌هایت را ببین.','See driving times and distances to your places.'):
+    busy?say('در حال محاسبهٔ مسیرهای جاده‌ای…','Calculating road routes…'):
+    say(`موقعیت در ${new Date(origin.ts).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}`,`Position at ${new Date(origin.ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}`);
+  if(origin&&!journeyGeoBusy&&!busy)status+=origin.acc!==null&&Number.isFinite(origin.acc)?say(` · دقت ±${num(Math.ceil(origin.acc))} متر`,` · accuracy ±${num(Math.ceil(origin.acc))} m`):'';
+  if(origin&&!navigator.onLine)status+=say(' · آفلاین',' · offline');
+  text('journeyStatus',status);
+  all('[data-journey-id]').forEach(el=>{
+    const p=state.places.find(p=>p.id===el.dataset.journeyId);if(!p)return;
+    const result=origin&&journeyEnabled?journeyRouter.peek(origin,p):null,ready=result?.status==='ready';
+    const pending=origin&&journeyStates.get(pointKey(p))==='loading';
+    el.dataset.state=ready?'ready':pending?'loading':result?.status==='no-route'?'no-route':'idle';
+    el.setAttribute('aria-busy',String(!!pending));
+    el.querySelector('.journey-time-value').textContent=ready?travelTime(result.durationSeconds,state.prefs.lang):'—';
+    el.querySelector('.journey-distance-value').textContent=ready?kilometres(result.distanceMetres,state.prefs.lang):'—';
+    el.querySelector('.journey-kind').textContent=ready?say('رانندگی · تخمینی','Driving · estimate'):
+      journeyGeoBusy?say('در حال موقعیت‌یابی…','Finding location…'):
+      !origin?say('موقعیتت را مشخص کن','Set your current location'):
+      !journeyEnabled?say('محاسبه مسیرها را بزن','Tap Calculate routes'):
+      pending?say('در حال محاسبه…','Calculating…'):
+      result?.status==='no-route'?say('مسیر جاده‌ای پیدا نشد','No road route found'):
+      !navigator.onLine?say('برای محاسبه به اینترنت وصل شو','Connect to calculate a route'):
+      journeyStates.get(pointKey(p))==='error'?say('محاسبه در دسترس نیست؛ دوباره تلاش کن','Route unavailable; try again'):say('آمادهٔ محاسبه','Ready to calculate');
+    el.querySelector('.journey-arrival').textContent=ready?(navigator.onLine?say(`رسیدن حدود ${arrivalTime(result.durationSeconds,state.prefs.lang)}`,`Arrive around ${arrivalTime(result.durationSeconds,state.prefs.lang)}`):say('آخرین محاسبه · بدون اتصال','Last calculation · offline')):'';
+  });
+  all('[data-google-id]').forEach(a=>{const p=state.places.find(p=>p.id===a.dataset.googleId);if(p)a.href=googleDirections(p,origin);});
+  all('[data-journey-refresh]').forEach(b=>{b.onclick=locateJourneys;b.innerHTML=icon(journeyGeoBusy?'close':'locate')+`<span>${journeyGeoBusy?label:say('محاسبه از موقعیت فعلی','Calculate from my location')}</span>`;});
+}
+function syncJourneys(){
+  const origin=freshPosition(devicePosition)?{...devicePosition}:null,points=[];
+  all('[data-journey-id]').forEach(el=>{
+    if(el.closest('#viewSaved')?tab!=='saved':!$('sheet').open)return;
+    const p=state.places.find(p=>p.id===el.dataset.journeyId);
+    if(p&&!points.some(q=>pointKey(q)===pointKey(p)))points.push(p);
+  });
+  if(!journeyEnabled||!origin||!points.length||!navigator.onLine||journeyGeoBusy){
+    journeyController?.abort();journeyController=null;journeyKey='';journeyStates.clear();paintJourneys();return;
+  }
+  const missing=points.filter(p=>!journeyRouter.peek(origin,p));
+  const key=`${pointKey(origin)}:${origin.ts}|${points.map(pointKey).join(';')}|${missing.map(pointKey).join(';')}`;
+  if(key===journeyKey){paintJourneys();return;}
+  journeyController?.abort();journeyStates.clear();journeyKey=key;
+  if(!missing.length){journeyController=null;paintJourneys();return;}
+  const controller=new AbortController();journeyController=controller;missing.forEach(p=>journeyStates.set(pointKey(p),'loading'));paintJourneys();
+  (async()=>{
+    try{
+      for(let i=0;i<missing.length;i+=ROUTE_BATCH_SIZE){
+        const batch=missing.slice(i,i+ROUTE_BATCH_SIZE);await journeyRouter.table(origin,batch,{signal:controller.signal});
+        if(controller.signal.aborted)return;
+        batch.forEach(p=>journeyStates.delete(pointKey(p)));paintJourneys();
+      }
+    }catch{
+      if(controller.signal.aborted)return;
+      missing.forEach(p=>{if(!journeyRouter.peek(origin,p))journeyStates.set(pointKey(p),'error');});paintJourneys();
+    }
+  })();
 }
 function openSearch(){
   const seq=openSheet(say('جستجوی مکان','Find a place'),`<form id="mapSearchForm" class="search-sheet-form" role="search"><label class="search-field"><span class="sr-only">${say('نام، آدرس یا مختصات','Name, address or coordinates')}</span>${icon('search')}<input id="mapSearchInput" type="search" placeholder="${say('نام، آدرس یا مختصات…','Name, address or coordinates…')}" autocomplete="off" enterkeyhint="search" maxlength="8192"><button id="clearMapSearch" type="button" class="icon-button" aria-label="${say('پاک کردن جستجو','Clear search')}">${icon('close')}</button></label></form><div id="searchResults" class="search-sheet-results" aria-live="polite"></div>`);
@@ -273,22 +377,23 @@ function emptyList(filtered){
 function renderList(){
   releasePhotos('list');
   text('savedCount',num(state.places.length));
-  $('sortSelect').querySelector('[value=distance]').disabled=!current;
-  if(!current&&$('sortSelect').value==='distance')$('sortSelect').value='newest';
-  const rows=filterPlaces(state.places,{query:$('savedSearch').value,category,sort:$('sortSelect').value,origin:current});
+  const origin=freshPosition(devicePosition)?devicePosition:null;
+  $('sortSelect').querySelector('[value=distance]').disabled=!origin;
+  if(!origin&&$('sortSelect').value==='distance')$('sortSelect').value='newest';
+  const rows=filterPlaces(state.places,{query:$('savedSearch').value,category,sort:$('sortSelect').value,origin});
   text('resultCount',say(`${num(rows.length)} مکان`,`${num(rows.length)} places`));$('savedList').replaceChildren();$('loadMore').hidden=rows.length<=limit;
-  if(!rows.length){const filtered=!!$('savedSearch').value||category!=='all';$('savedList').innerHTML=emptyList(filtered);$('emptyAction').onclick=()=>{if(filtered){category='all';$('savedSearch').value='';renderFilters();renderList();renderMarkers();}else switchTab('map');};return;}
+  if(!rows.length){const filtered=!!$('savedSearch').value||category!=='all';$('savedList').innerHTML=emptyList(filtered);$('emptyAction').onclick=()=>{if(filtered){category='all';$('savedSearch').value='';renderFilters();renderList();renderMarkers();}else switchTab('map');};syncJourneys();return;}
   const fragment=document.createDocumentFragment();
   for(const p of rows.slice(0,limit)){
     const c=getCat(p.category),article=document.createElement('article');article.className='place-card';
     const open=button('',null,()=>openDetails(p.id),'place-open');open.setAttribute('aria-label',say(`مشاهدهٔ ${p.name}`,`View ${p.name}`));
-    const dist=current?distance(current,p):null,distLabel=dist===null?'':dist<1000?say(`${num(dist)} متر`,`${num(dist)} m`):say(`${num(dist/1000)} کیلومتر`,`${num(dist/1000)} km`);
     open.innerHTML=`${photoMarkup(p,c)}<div class="place-info"><h3>${esc(p.name)}</h3><p>${esc(p.address||p.notes||say('مکان ذخیره‌شده','Saved place'))}</p><div class="place-meta"><span>${esc(catName(c))}</span><span>·</span><time datetime="${new Date(p.createdAt||p.ts).toISOString()}">${esc(date(p.createdAt||p.ts))}</time></div></div>`;
     const fav=button('', 'heart',()=>toggleFavorite(p.id),'favorite-button');fav.setAttribute('aria-label',p.favorite?say('برداشتن ستاره','Remove favorite'):say('ستاره‌دار کردن','Add favorite'));fav.setAttribute('aria-pressed',String(p.favorite));
-    const bottom=document.createElement('div');bottom.className='place-card-bottom';bottom.innerHTML=`<span class="place-distance">${esc(distLabel||`${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}`)}</span>`;const direct=button(say('اشتراک','Share'),'share',()=>openShare(p),'text-button direct-share');direct.setAttribute('aria-label',say(`اشتراک ${p.name}`,`Share ${p.name}`));bottom.append(direct,button(say('مسیر','Go'),'route',()=>openRoutes(p),'text-button'));
-    article.append(open,fav,bottom);fragment.append(article);
+    const journey=document.createElement('div');journey.innerHTML=journeyMarkup(p);
+    const bottom=document.createElement('div');bottom.className='place-card-bottom';bottom.innerHTML=`<a class="text-button google-directions" href="${esc(googleDirections(p,origin))}" data-google-id="${esc(p.id)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(say(`مسیر ${p.name} در گوگل‌مپ`,`Directions to ${p.name} in Google Maps`))}">${icon('external')}<span>${say('گوگل‌مپ','Google Maps')}</span></a>`;const direct=button(say('اشتراک','Share'),'share',()=>openShare(p),'text-button direct-share');direct.setAttribute('aria-label',say(`اشتراک ${p.name}`,`Share ${p.name}`));bottom.append(direct,button(say('مسیر','Go'),'route',()=>openRoutes(p),'text-button'));
+    article.append(open,fav,journey.firstElementChild,bottom);fragment.append(article);
   }
-  $('savedList').append(fragment);showPhotos($('savedList'),'list');
+  $('savedList').append(fragment);showPhotos($('savedList'),'list');syncJourneys();
 }
 function renderData(){renderFilters();renderList();renderMarkers();$('navCount').hidden=!state.places.length;text('navCount',state.places.length>99?'99+':num(state.places.length));}
 function toggleFavorite(id){transact(s=>{const p=s.places.find(x=>x.id===id);if(p)p.favorite=!p.favorite;return s;});}
@@ -339,7 +444,7 @@ function openSave(p,edit=false){
 }
 function openDetails(id){
   const p=state.places.find(x=>x.id===id);if(!p)return;const c=getCat(p.category);
-  openSheet(say('جزئیات مکان','Place details'),`${p.photoId?photoMarkup(p,c,true):''}<div class="details-top">${categoryIcon(c)}<div><h3>${esc(p.name)}</h3><small>${esc(catName(c))} · ${esc(date(p.createdAt||p.ts))}</small></div></div><p class="detail-address">${esc(p.address||say('آدرسی ثبت نشده است.','No address saved.'))}</p>${p.notes?`<p class="detail-notes">${esc(p.notes)}</p>`:''}<button class="coordinates-summary full" id="detailCopy" aria-label="${say('کپی مختصات','Copy coordinates')}">${icon('copy')}<b dir="ltr">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</b></button><p class="field-hint">${p.acc!==null?say(`دقت ثبت‌شده: ±${num(Math.ceil(p.acc))} متر`,`Recorded accuracy: ±${num(Math.ceil(p.acc))} m`):say('نقطهٔ دستی؛ دقت GPS ثبت نشده','Manual point; no GPS accuracy recorded')} · ${esc(heightLabel(p))}</p><button class="button primary full" id="detailDirections">${icon('route')}${say('مسیریابی به اینجا','Directions to this place')}</button><div class="action-row" id="detailActions"></div><div class="action-row" id="detailMore"></div>`);
+  openSheet(say('جزئیات مکان','Place details'),`${p.photoId?photoMarkup(p,c,true):''}<div class="details-top">${categoryIcon(c)}<div><h3>${esc(p.name)}</h3><small>${esc(catName(c))} · ${esc(date(p.createdAt||p.ts))}</small></div></div><p class="detail-address">${esc(p.address||say('آدرسی ثبت نشده است.','No address saved.'))}</p>${p.notes?`<p class="detail-notes">${esc(p.notes)}</p>`:''}<button class="coordinates-summary full" id="detailCopy" aria-label="${say('کپی مختصات','Copy coordinates')}">${icon('copy')}<b dir="ltr">${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}</b></button><p class="field-hint">${p.acc!==null?say(`دقت ثبت‌شده: ±${num(Math.ceil(p.acc))} متر`,`Recorded accuracy: ±${num(Math.ceil(p.acc))} m`):say('نقطهٔ دستی؛ دقت GPS ثبت نشده','Manual point; no GPS accuracy recorded')} · ${esc(heightLabel(p))}</p><section class="detail-journey">${journeyMarkup(p)}<button type="button" class="button soft full" data-journey-refresh></button><p class="journey-error" data-journey-error role="alert" hidden></p><p class="journey-note">${say("تخمین رانندگی، بدون ترافیک زنده. با محاسبه، مختصات مبدأ و مقصد به سرویس مسیر ارسال می‌شود.","Driving estimate without live traffic. Calculating sends origin and destination coordinates to the routing service.")} <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">OSRM</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">${say("اصلاح نقشه","Fix the map")}</a></p><a class="button outline full" data-google-id="${esc(p.id)}" href="${esc(googleDirections(p,freshPosition(devicePosition)?devicePosition:null))}" target="_blank" rel="noopener noreferrer">${icon("external")}${say("زمان و مسیر در گوگل‌مپ","Time & directions in Google Maps")}</a></section><button class="button primary full" id="detailDirections">${icon('route')}${say('مسیریابی به اینجا','Directions to this place')}</button><div class="action-row" id="detailActions"></div><div class="action-row" id="detailMore"></div>`);
   showPhotos($('sheetContent'),'sheet');
   $('detailCopy').onclick=()=>copy(`${p.lat},${p.lng}`);$('detailDirections').onclick=()=>openRoutes(p);
   $('detailActions').append(button(say('روی نقشه','On map'),'map',()=>{closeSheet();stopLocation();selectPoint({...p},{resolve:false});switchTab('map');}),button(say('اشتراک','Share'),'share',()=>openShare(p)),button(say('ویرایش','Edit'),'edit',()=>openSave(p,true)));
@@ -381,10 +486,11 @@ async function openShareCard(p){
     $('sendCard').onclick=async()=>{const send=$('sendCard');send.disabled=true;try{await navigator.share({files:[file],title:p.name||state.prefs.shareTitle});}catch(error){if(error.name!=='AbortError'&&seq===sheetSeq)text('cardShareHint',say('اشتراک مستقیم ممکن نشد؛ تصویر را ذخیره و از Photos یا Files ارسال کن.','Sharing is unavailable. Save the image and share it from Photos or Files.'));}finally{if(seq===sheetSeq)send.disabled=false;}};
   }catch(error){if(seq!==sheetSeq||controller.signal.aborted)return;$('sheetContent').innerHTML=`<p class="confirm-message">${say('تصویر کامل نقشه آماده نشد. برای کارت آفلاین، محدودهٔ این مکان را دانلود کن؛ برای کارت آنلاین، اتصال را بررسی کن.','The complete map image could not load. Download this area for an offline card, or check your internet connection.')}</p><button id="cardRetry" class="button primary full">${say('تلاش دوباره','Try again')}</button><button id="cardMapSettings" class="button soft full">${say('تنظیمات نقشهٔ آفلاین','Offline map settings')}</button>`;$('cardRetry').onclick=()=>openShareCard(p);$('cardMapSettings').onclick=()=>{closeSheet();stopLocation();selectPoint(p,{resolve:false});openOfflineSettings();};}
 }
+function routeLink(provider,p){return provider==='google'?googleDirections(p,freshPosition(devicePosition)?devicePosition:null):mapLink(provider,p,true);}
 function openRoutes(p){
   const preferred={apple:'Apple Maps',google:'Google Maps',waze:'Waze',neshan:say('نشان','Neshan'),balad:say('بلد','Balad')}[state.prefs.mapProvider];
-  stopLocation();openSheet(say('از کدام مسیر برویم؟','Choose your map'),`<p class="field-hint">${esc(p.name||p.address||say('مکان انتخاب‌شده','Selected place'))}</p><a class="button primary full" target="_blank" rel="noopener noreferrer" href="${esc(mapLink(state.prefs.mapProvider,p,true))}">${icon('route')}${say('مسیریابی با','Directions with')} ${preferred}</a><div class="route-grid" id="routeOptions"></div><h3>${say('تاکسی اینترنتی','Ride apps')}</h3><p class="field-hint">${say('ابتدا مختصات را کپی کنید؛ سپس مقصد را داخل برنامهٔ تاکسی وارد کنید.','Copy the coordinates first, then set your destination in the ride app.')}</p><div class="route-grid" id="taxiOptions"></div><div id="customRoute"></div>`);
-  for(const [provider,label] of [['neshan',say('نشان','Neshan')],['balad',say('بلد','Balad')],['apple','Apple Maps'],['google','Google Maps'],['waze','Waze']]){const a=document.createElement('a');a.className='route-choice';a.href=mapLink(provider,p,true);a.target='_blank';a.rel='noopener noreferrer';a.innerHTML=icon('route')+esc(label);$('routeOptions').append(a);}
+  stopLocation();openSheet(say('از کدام مسیر برویم؟','Choose your map'),`<p class="field-hint">${esc(p.name||p.address||say('مکان انتخاب‌شده','Selected place'))}</p><a class="button primary full" target="_blank" rel="noopener noreferrer" href="${esc(routeLink(state.prefs.mapProvider,p))}">${icon('route')}${say('مسیریابی با','Directions with')} ${preferred}</a><div class="route-grid" id="routeOptions"></div><h3>${say('تاکسی اینترنتی','Ride apps')}</h3><p class="field-hint">${say('ابتدا مختصات را کپی کنید؛ سپس مقصد را داخل برنامهٔ تاکسی وارد کنید.','Copy the coordinates first, then set your destination in the ride app.')}</p><div class="route-grid" id="taxiOptions"></div><div id="customRoute"></div>`);
+  for(const [provider,label] of [['neshan',say('نشان','Neshan')],['balad',say('بلد','Balad')],['apple','Apple Maps'],['google','Google Maps'],['waze','Waze']]){const a=document.createElement('a');a.className='route-choice';a.href=routeLink(provider,p);a.target='_blank';a.rel='noopener noreferrer';a.innerHTML=icon('route')+esc(label);$('routeOptions').append(a);}
   $('taxiOptions').append(button(say('کپی مختصات','Copy location'),'copy',()=>copy(`${p.lat},${p.lng}`),'route-choice'));
   for(const [label,url] of [[say('اسنپ','Snapp'),'https://app.snapp.taxi/'],[say('تپسی','Tapsi'),'https://app.tapsi.cab/']]){const a=document.createElement('a');a.className='route-choice';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.innerHTML=icon('car')+esc(label);$('taxiOptions').append(a);}
   const link=safeCustomLink(state.prefs.customTpl,p);if(link){const a=document.createElement('a');a.className='button soft full';a.href=link;a.textContent=say('باز کردن در برنامهٔ سفارشی','Open custom app');$('customRoute').append(a);}
@@ -457,10 +563,10 @@ async function install(){
     [say('این صفحه را در Safari آیفون یا Chrome / Edge باز کن.','Open this page in iPhone Safari or Chrome / Edge.'),'globe'],[say('در آیفون: Share ← Add to Home Screen.','On iPhone: Share → Add to Home Screen.'),'share'],[say('در Chrome / Edge: از منوی مرورگر Install app یا Add to Home Screen را انتخاب کن.','In Chrome / Edge: choose Install app or Add to Home Screen from the menu.'),'plus']]).map(([label,symbol],i)=>`<div class="install-step"><span class="step-number">${num(i+1)}</span><p>${label}</p>${icon(symbol)}</div>`).join('')}</div><p class="field-hint">${say('اگر گزینهٔ Open as Web App نمایش داده شد، روشنش کن. داده‌های مرورگر و نسخهٔ نصب‌شده ممکن است جدا باشند؛ برای انتقال از پشتیبان استفاده کن.','If you see Open as Web App, turn it on. Browser and installed-app data may be separate; use a backup to transfer.')}</p><button id="installDone" class="button primary full">${say('متوجه شدم','Got it')}</button></div>`);$('installDone').onclick=closeSheet;
 }
 function privacy(){
-  openSheet(say('حریم خصوصی در نشانا','Privacy in Neshana'),`<div class="coordinates-summary">${icon('shield')}<span>${say('داده‌های تو، روی گوشی تو','Your data. Your device.')}</span></div><div class="privacy-details"><h3>${say('محلی و شخصی','Local and personal')}</h3><p>${say('مکان‌ها، یادداشت‌ها، عکس‌ها و تنظیمات در حافظهٔ همین دستگاه ذخیره می‌شوند. نشانا آن‌ها را در سرور خود بارگذاری نمی‌کند و همگام‌سازی ابری یا ردیاب تبلیغاتی ندارد. عکس‌ها روی دستگاه کوچک می‌شوند و فرادادهٔ عکس اصلی در نسخهٔ ذخیره‌شده نگهداری نمی‌شود.','Places, notes, photos and settings are stored on this device. Neshana does not upload them to its own server and has no cloud sync or advertising trackers. Photos are resized locally and the original image metadata is not kept in the saved copy.')}</p><h3>${say('وقتی از اینترنت استفاده می‌کنی','When you use the internet')}</h3><p>${say('دریافت محدودهٔ آفلاین به Protomaps یا آرشیو عمومی Source Cooperative متصل می‌شود و محدودهٔ انتخابی برای منبع قابل مشاهده است. نقشهٔ دریافت‌شده روی دستگاه می‌ماند. نمایش نقشهٔ آنلاین به OpenFreeMap یا OpenStreetMap متصل می‌شود؛ محدودهٔ نقشه و IP برای این سرویس قابل مشاهده است. در جستجوی آنلاین و دریافت آدرس، عبارت جستجو یا مختصات انتخاب‌شده به Photon فرستاده می‌شود. نام، یادداشت و عکس ذخیره‌شده برای این سرویس‌ها ارسال نمی‌شوند. در مسیریابی و اشتراک‌گذاری، فقط با انتخاب خودت اطلاعات به برنامهٔ انتخابی داده می‌شود.','Offline area downloads connect to Protomaps or its public Source Cooperative archive. Downloaded map files stay on this device. The online map connects to OpenFreeMap or OpenStreetMap, which can see the viewed area and your IP. Online search and address lookup send your query or selected coordinates to Photon. Saved names, notes and photos are not sent to these services. Directions and sharing pass information to another app only when you choose them.')}</p><h3>${say('کنترل در دست توست','You stay in control')}</h3><p>${say('GPS فقط با درخواست خودت فعال می‌شود. دوربین فقط پس از لمس دکمهٔ دوربین در دسترس است. برای نگه‌داشتن مکان‌ها و عکس‌ها نسخهٔ پشتیبان بگیر؛ پاک کردن داده‌های سایت یا حذف اپ ممکن است آن‌ها را پاک کند. فایل پشتیبان شامل داده‌های شخصی توست و محل نگهداری‌اش را خودت انتخاب می‌کنی.','GPS starts only when you request it. The camera is accessed only after you tap Camera. Keep a backup of places and photos: clearing site data or removing the app may erase them. Your backup contains personal information; you choose where to keep it.')}</p></div>`);
+  openSheet(say('حریم خصوصی در نشانا','Privacy in Neshana'),`<div class="coordinates-summary">${icon('shield')}<span>${say('داده‌های تو، روی گوشی تو','Your data. Your device.')}</span></div><div class="privacy-details"><h3>${say('محلی و شخصی','Local and personal')}</h3><p>${say('مکان‌ها، یادداشت‌ها، عکس‌ها و تنظیمات در حافظهٔ همین دستگاه ذخیره می‌شوند. نشانا آن‌ها را در سرور خود بارگذاری نمی‌کند و همگام‌سازی ابری یا ردیاب تبلیغاتی ندارد. عکس‌ها روی دستگاه کوچک می‌شوند و فرادادهٔ عکس اصلی در نسخهٔ ذخیره‌شده نگهداری نمی‌شود.','Places, notes, photos and settings are stored on this device. Neshana does not upload them to its own server and has no cloud sync or advertising trackers. Photos are resized locally and the original image metadata is not kept in the saved copy.')}</p><h3>${say('وقتی از اینترنت استفاده می‌کنی','When you use the internet')}</h3><p>${say('دریافت محدودهٔ آفلاین به Protomaps یا آرشیو عمومی Source Cooperative متصل می‌شود و محدودهٔ انتخابی برای منبع قابل مشاهده است. نقشهٔ دریافت‌شده روی دستگاه می‌ماند. نمایش نقشهٔ آنلاین به OpenFreeMap یا OpenStreetMap متصل می‌شود؛ محدودهٔ نقشه و IP برای این سرویس قابل مشاهده است. در جستجوی آنلاین و دریافت آدرس، عبارت جستجو یا مختصات انتخاب‌شده به Photon فرستاده می‌شود. نام، یادداشت و عکس ذخیره‌شده برای این سرویس‌ها ارسال نمی‌شوند. با زدن «محاسبه مسیرها»، موقعیت فعلی دستگاه و مختصات نشان‌های نمایش‌داده‌شده برای محاسبه به سرویس OSRM در routing.openstreetmap.de فرستاده می‌شود؛ نام، یادداشت و عکس ارسال نمی‌شوند. زمان رانندگی تخمینی است و ترافیک زنده ندارد. محاسبه تا پایان همین جلسه فعال می‌ماند و نمایش نشان‌های دیگر می‌تواند مسیرهای آن‌ها را هم دریافت کند. در مسیریابی و اشتراک‌گذاری، با انتخاب خودت اطلاعات به برنامهٔ انتخابی داده می‌شود.','Offline area downloads connect to Protomaps or its public Source Cooperative archive. Downloaded map files stay on this device. The online map connects to OpenFreeMap or OpenStreetMap, which can see the viewed area and your IP. Online search and address lookup send your query or selected coordinates to Photon. Saved names, notes and photos are not sent to these services. Tapping Calculate routes sends your current device position and the coordinates of displayed pins to OSRM at routing.openstreetmap.de. Names, notes and photos are not sent. Driving times are estimates without live traffic. Calculations stay enabled for this session; displaying other pins can request their routes too. Directions and sharing pass information to another app when you choose them.')}</p><h3>${say('کنترل در دست توست','You stay in control')}</h3><p>${say('GPS فقط با درخواست خودت فعال می‌شود. دوربین فقط پس از لمس دکمهٔ دوربین در دسترس است. برای نگه‌داشتن مکان‌ها و عکس‌ها نسخهٔ پشتیبان بگیر؛ پاک کردن داده‌های سایت یا حذف اپ ممکن است آن‌ها را پاک کند. فایل پشتیبان شامل داده‌های شخصی توست و محل نگهداری‌اش را خودت انتخاب می‌کنی.','GPS starts only when you request it. The camera is accessed only after you tap Camera. Keep a backup of places and photos: clearing site data or removing the app may erase them. Your backup contains personal information; you choose where to keep it.')}</p></div>`);
 }
 function about(){
-  openSheet(say('دربارهٔ نشانا','About Neshana'),`<div class="about-app"><img src="./assets/icons/icon-192.png" alt="${say('نشان نشانا','Neshana logo')}" width="80" height="80"><h3>${say('نشانا','Neshana')}</h3><p>${say('نشانه‌ای برای جاهایی که می‌خواهی دوباره پیدا کنی.','A little reminder of places worth finding again.')}</p><span class="version-label">${say('نسخهٔ ۳٫۲٫۲','Version 3.2.2')}</span></div><div class="about-credit"><strong>${say('برنامه نویسی و توسعه: پیمان عابدین پور','Programming & development: Peymaan Abedinpour')}</strong><a href="https://peymaanabedinpour.ir" target="_blank" rel="noopener noreferrer" class="developer-link"><span dir="ltr">peymaanabedinpour.ir</span>${icon('external')}</a></div><p class="copyright">${say('© ۱۴۰۵ پیمان عابدین پور. تمامی حقوق نشانا محفوظ است.','© 2026 Peymaan Abedinpour. All rights reserved.')}</p>`);
+  openSheet(say('دربارهٔ نشانا','About Neshana'),`<div class="about-app"><img src="./assets/icons/icon-192.png" alt="${say('نشان نشانا','Neshana logo')}" width="80" height="80"><h3>${say('نشانا','Neshana')}</h3><p>${say('نشانه‌ای برای جاهایی که می‌خواهی دوباره پیدا کنی.','A little reminder of places worth finding again.')}</p><span class="version-label">${say('نسخهٔ ۳٫۳٫۰','Version 3.3.0')}</span></div><div class="about-credit"><strong>${say('برنامه نویسی و توسعه: پیمان عابدین پور','Programming & development: Peymaan Abedinpour')}</strong><a href="https://peymaanabedinpour.ir" target="_blank" rel="noopener noreferrer" class="developer-link"><span dir="ltr">peymaanabedinpour.ir</span>${icon('external')}</a></div><p class="copyright">${say('© ۱۴۰۵ پیمان عابدین پور. تمامی حقوق نشانا محفوظ است.','© 2026 Peymaan Abedinpour. All rights reserved.')}</p>`);
 }
 function mapError(error){
   if(error?.name==='AbortError')return say('دریافت متوقف شد؛ نقشهٔ قبلی حفظ شده است.','Download stopped. Your previous map is safe.');
@@ -549,7 +655,7 @@ async function checkMapUpdate(manual=false){
 }
 async function initOffline(){try{offlinePack=await offlineStore.active();offlineSummary();if(offlinePack&&!current&&!state.places.length)map?.setView([offlinePack.center.lat,offlinePack.center.lng],13);await syncMapLayer();checkMapUpdate();}catch{offlineSummary();}}
 function updateNetwork(){
-  $('offlineBanner').hidden=navigator.onLine;if(navigator.onLine)onlineFailed=false;syncMapLayer();if(navigator.onLine)checkMapUpdate();
+  $('offlineBanner').hidden=navigator.onLine;if(navigator.onLine)onlineFailed=false;syncJourneys();syncMapLayer();if(navigator.onLine)checkMapUpdate();
 }
 async function checkOfflineReady(){
   text('offlineReadiness',say('در حال بررسی فایل‌های محلی…','Checking local files…'));
@@ -576,6 +682,7 @@ async function setupServiceWorker(){
 all('.bottom-nav [data-tab]').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 all('[data-action=saved]').forEach(b=>b.addEventListener('click',()=>switchTab('saved')));
 all('[data-action=install]').forEach(b=>b.addEventListener('click',install));
+$('refreshJourneys').onclick=locateJourneys;
 $('locateBtn').onclick=locate;$('mapLocate').onclick=locate;$('manualBtn').onclick=()=>openManual();$('manualSelected').onclick=()=>openManual();
 $('saveCurrent').onclick=()=>current&&openSave(current);$('shareCurrent').onclick=()=>current&&openShare(current);$('closeCurrent').onclick=clearSelection;
 $('routeCurrent').onclick=()=>current&&openRoutes(current);
@@ -599,8 +706,9 @@ window.addEventListener('appinstalled',()=>{deferredPrompt=null;toast(say('نش�
 window.addEventListener('online',updateNetwork);window.addEventListener('offline',updateNetwork);
 window.addEventListener('hashchange',()=>switchTab(location.hash.slice(1),{scroll:false}));
 window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY){const updated=loadState(storage);if(!updated.corrupt){state=updated.state;applyLanguage();applyFont();applyTheme();renderCurrent();}}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&geoBusy)stopLocation();if(!document.hidden)checkMapUpdate();});
-window.addEventListener('pagehide',()=>{locationSession.stop();mapJob?.controller.abort();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(geoBusy)stopLocation();if(journeyGeoBusy)stopJourneyLocation();journeyController?.abort();journeyKey='';}else{syncJourneys();checkMapUpdate();}});
+window.addEventListener('pagehide',()=>{locationSession.stop();journeyLocation.stop();journeyController?.abort();mapJob?.controller.abort();});
+const journeyClock=setInterval(()=>{if(!document.hidden&&(tab==='saved'||$('sheet').open))syncJourneys();},30000);journeyClock.unref?.();
 const mq=matchMedia('(prefers-color-scheme:dark)');mq.addEventListener?.('change',()=>{if(state.prefs.theme==='auto')applyTheme();});
 if(window.visualViewport){const update=()=>{document.documentElement.style.setProperty('--visual-height',`${window.visualViewport.height}px`);document.documentElement.style.setProperty('--keyboard-inset',`${Math.max(0,window.innerHeight-visualViewport.height-visualViewport.offsetTop)}px`);};visualViewport.addEventListener('resize',update);visualViewport.addEventListener('scroll',update);update();}
 paintIcons();applyLanguage();applyFont();applyTheme();renderCurrent();switchTab(location.hash.slice(1)||'map',{scroll:false});updateNetwork();

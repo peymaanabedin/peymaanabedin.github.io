@@ -1,0 +1,20 @@
+{
+  "checkedOn": "2026-10-26",
+  "fixture": "Fixed public Berlin coordinates copied from official OSRM Table API documentation; no user position or uploaded saved pins used",
+  "documentation": "https://project-osrm.org/docs/v5.24.0/api/#table-service",
+  "provider": "https://routing.openstreetmap.de/routed-car/",
+  "status": 200,
+  "cors": "*",
+  "code": "Ok",
+  "durations": [
+    [
+      260.4
+    ]
+  ],
+  "distances": [
+    [
+      1888
+    ]
+  ],
+  "scope": "Live endpoint connectivity and table response only. Not live traffic, real GPS, mobile-browser or Iran-network verification."
+}
