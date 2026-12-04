@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noimageindex, nosnippet">
+  <meta name="theme-color" content="#f7f3e9">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="کتاب‌خوان پیمان">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>ورود به کتاب‌خوان پیمان</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./icons/favicon-48.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./assets/fonts.css">
+  <link rel="stylesheet" href="./assets/entry.css">
+  <script defer src="./assets/entry.js"></script>
+</head>
+<body>
+  <main class="entry-layout">
+    <aside class="entry-art" aria-hidden="true"><img src="./icons/icon-192.png" width="192" height="192" alt=""></aside>
+    <section class="entry-card" aria-labelledby="loginTitle">
+      <header class="entry-brand"><img src="./icons/favicon-48.png" width="42" height="42" alt=""><span>کتاب‌خوان پیمان</span></header>
+      <h1 id="loginTitle">ورود به کتابخانه</h1>
+      <p class="entry-intro">برای دسترسی به کتاب‌ها وارد شوید.</p>
+      <!-- LOGIN_NOTICE -->
+      <form class="login-form" action="./login" method="post">
+        <label for="username">نام کاربری</label>
+        <input id="username" name="username" dir="ltr" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="128" required>
+        <label for="password">رمز عبور</label>
+        <div class="password-field">
+          <input id="password" name="password" dir="ltr" type="password" autocomplete="current-password" maxlength="256" required>
+          <button type="button" class="password-toggle" id="passwordToggle" aria-controls="password" aria-pressed="false" hidden>نمایش</button>
+        </div>
+        <button type="submit" class="entry-submit">ورود</button>
+      </form>
+      <p class="entry-note">ورود در همین دستگاه ذخیره می‌شود.</p>
+    </section>
+  </main>
+</body>
+</html>
