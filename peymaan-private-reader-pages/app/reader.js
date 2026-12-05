@@ -9,6 +9,9 @@
     jumpForm jumpPage jumpStatus statusToast browserColor`.trim().split(/\s+/).map((id) => [id, byId(id)]));
   const readerFooter = ui.reader.querySelector('.reader-footer');
   readerFooter.append(ui.swipeHint);
+  const pageWindow = element('div', 'page-window');
+  pageWindow.append(ui.readingFlow);
+  ui.readViewport.prepend(pageWindow);
   const transport = window.peymaanReaderData;
   const { books } = transport.metadata;
   const bookByKey = new Map(books.map((book) => [book.key, book]));
@@ -18,7 +21,7 @@
   const tones = new Set(themeButtons.map((button) => button.dataset.choice));
   const sizes = [15, 17, 19, 21, 23, 26, 29, 33, 38];
   const storeKey = transport?.storageKey ?? 'peymaan-abedinpour-reader-v1';
-  const paginationKey = `${storeKey}-pages-v3`;
+  const paginationKey = `${storeKey}-pages-v4`;
   const afterFrame = () => new Promise(requestAnimationFrame);
   const textRange = document.createRange();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -218,7 +221,9 @@
     for (const button of themeButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.choice === state.tone));
     }
-    ui.browserColor.content = ui.reader.hidden ? '#f6f7f0' : getComputedStyle(ui.reader).getPropertyValue('--paper').trim();
+    const paper = getComputedStyle(ui.reader).getPropertyValue('--paper').trim();
+    document.documentElement.style.setProperty('--reading-paper', paper);
+    ui.browserColor.content = ui.reader.hidden ? '#f6f7f0' : paper;
   }
 
   async function openBook(key, preferred) {
@@ -352,31 +357,29 @@
     current.busy = true;
     current.index = index;
     current.part = part;
+    current.slices = null;
     ui.readingSection.textContent = part.title;
     ui.readingFlow.classList.add('reading-flow-loading');
     const { section, pictures } = mountSection(ui.readingFlow, part, current);
-    const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
-    current.nodes = [];
-    while (walker.nextNode()) {
-      const node = walker.currentNode;
-      if (node.data.trim() && !node.parentElement.classList.contains('indexed-page') && node.parentElement.getClientRects().length) {
-        current.nodes.push(node);
-      }
-    }
     await afterFrame();
     await Promise.all([document.fonts?.ready, ...pictures]);
     if (current !== reading) return;
+    current.nodes = readerTextNodes(section);
     current.busy = false;
     paginate(options);
     ui.readingFlow.classList.remove('reading-flow-loading');
   }
 
-  function firstEdge() {
-    return ui.readingFlow.getBoundingClientRect().right;
-  }
-
-  function columnOf(rect, edge) {
-    return Math.max(0, Math.min(reading.pages - 1, Math.floor((edge - rect.right + 1.5) / reading.stride)));
+  function readerTextNodes(root) {
+    const nodes = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.data.trim() && !node.parentElement.classList.contains('indexed-page') && node.parentElement.getClientRects().length) {
+        nodes.push(node);
+      }
+    }
+    return nodes;
   }
 
   function textRects(node) {
@@ -384,21 +387,38 @@
     return textRange.getClientRects();
   }
 
-  function characterColumn(node, offset, edge) {
+  function pageAt(y) {
+    let low = 0;
+    let high = reading.slices.length - 1;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (y >= reading.slices[middle].end) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  }
+
+  function pageOfRect(rect, origin, center = false) {
+    const y = rect.top + (center ? rect.height / 2 : 0);
+    return pageAt((y - origin) / reading.scale);
+  }
+
+  function characterPage(node, offset, origin) {
     const start = Math.max(0, Math.min(node.length - 1, offset));
     textRange.setStart(node, start);
     textRange.setEnd(node, start + 1);
     const rect = textRange.getClientRects()[0];
-    return rect && rect.height ? columnOf(rect, edge) : null;
+    return rect && rect.height ? pageOfRect(rect, origin, true) : null;
   }
 
-  function sectionAnchor(id, edge) {
+  function sectionAnchor(id) {
     const target = ui.readingFlow.querySelector(`#${CSS.escape(id)}`);
     if (!target) return null;
+    const origin = ui.readingFlow.getBoundingClientRect().top;
     const rect = target.getClientRects()[0];
-    if (rect?.height) return columnOf(rect, edge);
+    if (rect?.height) return pageOfRect(rect, origin);
     const nextRect = target.nextElementSibling?.getClientRects()[0];
-    return nextRect ? columnOf(nextRect, edge) : null;
+    return nextRect ? pageOfRect(nextRect, origin) : null;
   }
 
   function readingLayout() {
@@ -410,23 +430,62 @@
     const padding = getComputedStyle(viewport);
     const top = parseFloat(padding.getPropertyValue('--page-top')) || 0;
     const bottom = parseFloat(padding.getPropertyValue('--page-bottom')) || 0;
-    // Reserve room for glyph descenders and fractional line rounding in each fragment.
-    const breathingRoom = Math.max(4, Math.ceil(state.size * .20));
-    const column = Math.max(1, Math.floor(height - top - bottom - breathingRoom));
-    return { width, height, column, size: state.size };
+    const capacity = Math.max(1, Math.floor(height - top - bottom));
+    return { width, height, capacity, size: state.size };
   }
 
   function sizeFlow(flow, layout) {
-    const { width, column, size } = layout;
-    flow.style.setProperty('--column-height', `${column}px`);
-    flow.style.setProperty('--figure-max', `${Math.max(1, Math.floor(Math.min(column * .44, column - size * 3.2)))}px`);
+    const { width, capacity, size } = layout;
+    flow.style.setProperty('--reader-cover-height', `${capacity}px`);
+    flow.style.setProperty('--figure-max', `${Math.max(1, Math.floor(Math.min(capacity * .46, capacity - size * 3.2)))}px`);
     flow.dataset.large = String((size >= 23 && width < 460) || (size >= 26 && width < 600));
-    flow.dataset.short = String(column < size * 13);
   }
 
-  function countColumns(flow, stride) {
-    const overflow = Math.max(0, flow.scrollWidth - flow.clientWidth);
-    return Math.max(1, Math.round(overflow / stride) + 1);
+  function measurePages(flow, capacity, nodes) {
+    if (flow.firstElementChild?.classList.contains('reader-cover')) return [{ start: 0, end: capacity, node: -1 }];
+    const bounds = flow.getBoundingClientRect();
+    const rects = [];
+    const include = (rect, node) => {
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const start = Math.floor(rect.top - bounds.top - 2);
+      const end = Math.max(start + 1, Math.ceil(rect.bottom - bounds.top + 2));
+      rects.push({ start, end, node });
+    };
+    for (const [index, node] of nodes.entries()) {
+      for (const rect of textRects(node)) include(rect, index);
+    }
+    // Keep an illustration or a table/contents row together when it fits on one page.
+    for (const block of flow.querySelectorAll('img, hr, .scene, .reader-contents li, tr, .chapter-head, .part-banner')) {
+      const rect = block.getBoundingClientRect();
+      if (block.tagName === 'IMG' || rect.height + 4 <= capacity) include(rect, -1);
+    }
+    if (!rects.length) return [{ start: 0, end: 1, node: -1 }];
+    rects.sort((a, b) => a.start - b.start || a.end - b.end);
+
+    // Overlapping runs, marks and inline references share an indivisible vertical band.
+    const bands = [];
+    for (const rect of rects) {
+      const prior = bands.at(-1);
+      if (prior && rect.start < prior.end) {
+        prior.end = Math.max(prior.end, rect.end);
+        if (rect.node >= 0 && (prior.node < 0 || rect.node < prior.node)) prior.node = rect.node;
+      } else {
+        bands.push(rect);
+      }
+    }
+    const pages = [];
+    const origin = Math.min(0, bands[0].start);
+    let slice = { start: bands[0].end - origin <= capacity ? origin : bands[0].start, end: 0, node: -1 };
+    for (const band of bands) {
+      if (slice.end && band.end - slice.start > capacity) {
+        pages.push(slice);
+        slice = { start: band.start, end: 0, node: -1 };
+      }
+      slice.end = band.end;
+      if (slice.node < 0 && band.node >= 0) slice.node = band.node;
+    }
+    pages.push(slice);
+    return pages;
   }
 
   function paginate({ position, anchor, fromEnd = false, page: requestedPage } = {}) {
@@ -437,19 +496,26 @@
     clearSwipe();
     pageMotion?.cancel();
     reading.stride = layout.width;
+    const previous = reading.layout;
     reading.layout = layout;
-    sizeFlow(flow, layout);
-    flow.style.setProperty('--reader-shift', '0px');
-    reading.pages = countColumns(flow, layout.width);
+    if (!reading.slices || previous.width !== layout.width || previous.capacity !== layout.capacity || previous.size !== layout.size) {
+      sizeFlow(flow, layout);
+      flow.style.removeProperty('--reader-offset');
+      flow.style.removeProperty('--reader-scale');
+      reading.scale = 1;
+      pageWindow.scrollTop = 0;
+      reading.slices = measurePages(flow, layout.capacity, reading.nodes);
+      reading.pages = reading.slices.length;
+    }
     ensurePageIndex(layout);
-    const edge = firstEdge();
+    const origin = flow.getBoundingClientRect().top;
     let page = requestedPage ?? (fromEnd ? reading.pages - 1 : 0);
     let restored;
     if (anchor) {
-      page = sectionAnchor(anchor, edge) ?? 0;
+      page = sectionAnchor(anchor) ?? 0;
     } else if (position?.part === reading.part.id) {
       const node = reading.nodes[position.node];
-      const character = node && characterColumn(node, Number(position.offset) || 0, edge);
+      const character = node && characterPage(node, Number(position.offset) || 0, origin);
       page = character ?? (Number(position.page) || 0);
       if (character != null) restored = { node: position.node, offset: position.offset };
     }
@@ -475,7 +541,7 @@
   }
 
   function ensurePageIndex(layout) {
-    const key = `${reading.meta.key}:${layout.width}:${layout.column}:${layout.size}`;
+    const key = `${reading.meta.key}:${layout.width}:${layout.capacity}:${layout.size}`;
     let plan = reading.pagination;
     if (plan?.key !== key) {
       const cached = paginationCache.get(key);
@@ -504,9 +570,11 @@
     viewport.inert = true;
     viewport.style.width = `${layout.width}px`;
     viewport.style.height = `${layout.height}px`;
+    const probe = element('div', 'page-window');
     const flow = element('article', 'flow');
     sizeFlow(flow, layout);
-    viewport.append(flow);
+    probe.append(flow);
+    viewport.append(probe);
     ui.readerStage.append(viewport);
     try {
       if (document.fonts) {
@@ -522,7 +590,7 @@
         await Promise.all(pictures);
         if (!active()) return;
         if (!plan.counts[index]) {
-          plan.counts[index] = countColumns(flow, layout.width);
+          plan.counts[index] = measurePages(flow, layout.capacity, readerTextNodes(section)).length;
           numberSections(plan);
         }
         if (!current.busy) refreshPageNumbers();
@@ -570,42 +638,39 @@
   }
 
   function firstTextPosition(page) {
-    const { nodes } = reading;
-    const edge = firstEdge();
-    let low = 0;
-    let high = nodes.length;
-    while (low < high) {
-      const index = Math.floor((low + high) / 2);
-      const rects = textRects(nodes[index]);
-      const last = rects[rects.length - 1];
-      if (!last || columnOf(last, edge) < page) low = index + 1;
-      else high = index;
-    }
-    // A column can contain only illustrations. In that case the saved page is the locator.
-    if (low >= nodes.length) return { node: -1, offset: 0 };
-    const node = nodes[low];
-    const rects = textRects(node);
-    const first = rects[0];
-    if (!first || columnOf(first, edge) > page) return { node: -1, offset: 0 };
-    if (columnOf(first, edge) === page) return { node: low, offset: 0 };
+    const index = reading.slices[page].node;
+    if (index < 0) return { node: -1, offset: 0 };
+    const node = reading.nodes[index];
+    const origin = ui.readingFlow.getBoundingClientRect().top;
+    const first = [...textRects(node)].find((rect) => rect.width && rect.height);
+    if (!first || pageOfRect(first, origin, true) >= page) return { node: index, offset: 0 };
     let start = 0;
     let end = node.length - 1;
     while (start < end) {
       const offset = Math.floor((start + end) / 2);
-      if ((characterColumn(node, offset, edge) ?? page) < page) start = offset + 1;
+      if ((characterPage(node, offset, origin) ?? page) < page) start = offset + 1;
       else end = offset;
     }
-    return { node: low, offset: start };
+    return { node: index, offset: start };
   }
 
   function displayPage(index, restored) {
-    const { part, pages, stride } = reading;
+    const { part, pages, layout } = reading;
     pageMotion?.cancel();
     reading.page = Math.max(0, Math.min(pages - 1, index));
-    ui.readingFlow.style.setProperty('--reader-shift', `${reading.page * stride}px`);
+    const slice = reading.slices[reading.page];
+    const height = slice.end - slice.start;
+    // At very small heights an indivisible band can be taller than a page.
+    reading.scale = Math.min(1, layout.capacity / height);
+    pageWindow.style.setProperty('--reader-page-height', `${Math.min(layout.capacity, height * reading.scale)}px`);
+    pageWindow.style.removeProperty('--reader-drag');
+    ui.readingFlow.style.setProperty('--reader-offset', `${-slice.start * reading.scale}px`);
+    ui.readingFlow.style.setProperty('--reader-scale', String(reading.scale));
     // Focusing a link inside an overflow container can introduce native scroll on older browsers.
     ui.readViewport.scrollLeft = 0;
     ui.readViewport.scrollTop = 0;
+    pageWindow.scrollLeft = 0;
+    pageWindow.scrollTop = 0;
     const { page } = reading;
     const partProgress = reading.index === reading.book.parts.length - 1 ? 1 :
       (reading.weights[reading.index] + part.weight * page / pages) / reading.total;
@@ -626,19 +691,14 @@
     if (!reading?.part || reading.busy) return;
     const current = reading;
     if ((direction > 0 ? ui.nextPage : ui.previousPage).disabled) {
-      if (start !== undefined) animatePage(start, current.page * current.stride, 165);
+      if (start !== undefined) animatePage(start, 0, 165);
       return;
     }
     const wanted = current.page + direction;
-    if (wanted >= 0 && wanted < current.pages) {
-      displayPage(wanted);
-      if (start !== undefined) animatePage(start, current.page * current.stride, 225);
-    } else {
-      await showPart(current.index + direction, { fromEnd: direction < 0 });
-      if (reading === current && start !== undefined) {
-        const end = current.page * current.stride;
-        animatePage(end - direction * Math.min(42, current.stride * .1), end, 185, true);
-      }
+    if (wanted >= 0 && wanted < current.pages) displayPage(wanted);
+    else await showPart(current.index + direction, { fromEnd: direction < 0 });
+    if (reading === current && start !== undefined) {
+      animatePage(-direction * Math.min(54, current.stride * .14), 0, 190, true);
     }
   }
 
@@ -662,7 +722,7 @@
     } else {
       reading.history.length = 0;
     }
-    if (target === reading.index) displayPage(sectionAnchor(id, firstEdge()) ?? 0);
+    if (target === reading.index) displayPage(sectionAnchor(id) ?? 0);
     else showPart(target, { anchor: id });
   }
 
@@ -727,6 +787,7 @@
   function restoreAfterResize() {
     cancelAnimationFrame(resizeFrame);
     resizeFrame = requestAnimationFrame(() => {
+      fitReaderFrame();
       if (reading?.position && !reading.busy) paginate({ position: reading.position });
     });
   }
@@ -744,8 +805,8 @@
   }
 
   function onViewportChange() {
-    fitReaderFrame();
-    if (!window.visualViewport || window.visualViewport.scale <= 1.02) restoreAfterResize();
+    if (window.visualViewport?.scale > 1.02) finishSwipe(null);
+    else restoreAfterResize();
   }
 
   function changeSize(direction) {
@@ -771,8 +832,8 @@
 
   function animatePage(start, end, duration, entering = false) {
     pageMotion?.cancel();
-    if (reducedMotion.matches || typeof ui.readingFlow.animate !== 'function' || start === end) return;
-    const motion = ui.readingFlow.animate([
+    if (reducedMotion.matches || typeof pageWindow.animate !== 'function' || start === end) return;
+    const motion = pageWindow.animate([
       { transform: `translateX(${start}px)`, opacity: entering ? .68 : 1 },
       { transform: `translateX(${end}px)`, opacity: 1 },
     ], { duration, easing: 'cubic-bezier(.22,.74,.24,1)' });
@@ -787,7 +848,7 @@
     swipe = null;
     cancelAnimationFrame(swipeFrame);
     ui.readViewport.classList.remove('is-dragging');
-    ui.readingFlow.style.removeProperty('--reader-drag');
+    pageWindow.style.removeProperty('--reader-drag');
     if (pointer != null && ui.readViewport.hasPointerCapture(pointer)) ui.readViewport.releasePointerCapture(pointer);
   }
 
@@ -825,19 +886,17 @@
       Math.min(distance, reading.stride * .95) : Math.min(42, distance * .25);
     cancelAnimationFrame(swipeFrame);
     if (!reducedMotion.matches) {
-      swipeFrame = requestAnimationFrame(() => ui.readingFlow.style.setProperty('--reader-drag', `${offset * direction}px`));
+      swipeFrame = requestAnimationFrame(() => pageWindow.style.setProperty('--reader-drag', `${offset * direction}px`));
     }
   }
 
   function finishSwipe(event) {
     const gesture = swipe;
     if (!gesture || (event && gesture.id !== event.pointerId)) return;
-    const displacement = parseFloat(ui.readingFlow.style.getPropertyValue('--reader-drag')) || 0;
+    const displacement = parseFloat(pageWindow.style.getPropertyValue('--reader-drag')) || 0;
     clearSwipe();
     if (!gesture.locked || !reading?.part || reading.busy) return;
     ignorePointerClick = performance.now() + 320;
-    const baseline = reading.page * reading.stride;
-    const start = baseline + displacement;
     const dx = event ? event.clientX - gesture.x : 0;
     const dy = event ? event.clientY - gesture.y : 0;
     const recent = event && gesture.samples.find(({ time }) => event.timeStamp - time <= 120 && event.timeStamp > time);
@@ -851,9 +910,9 @@
         state.hasSwiped = true;
         persist();
       }
-      turn(direction, start);
+      turn(direction, displacement);
     } else {
-      animatePage(start, baseline, 165);
+      animatePage(displacement, 0, 165);
     }
   }
 
@@ -921,7 +980,7 @@
     if (!reading?.part || reading.busy || !event.target.matches('a,button')) return;
     const rect = event.target.getClientRects()[0];
     if (!rect) return;
-    const page = columnOf(rect, firstEdge());
+    const page = pageOfRect(rect, ui.readingFlow.getBoundingClientRect().top, true);
     if (page !== reading.page) displayPage(page);
   });
   ui.returnToText.addEventListener('click', backToReference);
@@ -945,7 +1004,7 @@
     if (event.cancelable && !event.ctrlKey && !event.metaKey) event.preventDefault();
   }, { passive: false });
   window.visualViewport?.addEventListener('resize', onViewportChange);
-  window.visualViewport?.addEventListener('scroll', fitReaderFrame, { passive: true });
+  window.visualViewport?.addEventListener('scroll', onViewportChange, { passive: true });
   window.addEventListener('resize', onViewportChange);
   document.addEventListener('keydown', (event) => {
     if (!reading || ui.contentsDialog.open || ui.settingsDialog.open || event.altKey || event.metaKey || event.ctrlKey) return;
