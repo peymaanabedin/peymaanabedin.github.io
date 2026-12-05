@@ -7,6 +7,8 @@
     readerLoading readerError readingLine previousPage readingPage returnToText nextPage openPageJump swipeHint contentsDialog contentsBook
     closeContents contentsEntries settingsDialog closeSettings themes smallerFont fontSize largerFont settingsSample
     jumpForm jumpPage jumpStatus statusToast browserColor`.trim().split(/\s+/).map((id) => [id, byId(id)]));
+  const readerFooter = ui.reader.querySelector('.reader-footer');
+  readerFooter.append(ui.swipeHint);
   const transport = window.peymaanReaderData;
   const { books } = transport.metadata;
   const bookByKey = new Map(books.map((book) => [book.key, book]));
@@ -16,7 +18,7 @@
   const tones = new Set(themeButtons.map((button) => button.dataset.choice));
   const sizes = [15, 17, 19, 21, 23, 26, 29, 33, 38];
   const storeKey = transport?.storageKey ?? 'peymaan-abedinpour-reader-v1';
-  const paginationKey = `${storeKey}-pages-v2`;
+  const paginationKey = `${storeKey}-pages-v3`;
   const afterFrame = () => new Promise(requestAnimationFrame);
   const textRange = document.createRange();
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -229,8 +231,9 @@
     if (!ui.library.hidden) libraryScroll = window.scrollY;
     ui.library.hidden = true;
     ui.reader.hidden = false;
-    document.body.classList.add('reading');
+    document.documentElement.classList.add('reading');
     window.scrollTo(0, 0);
+    fitReaderFrame();
     ui.readingTitle.textContent = meta.title;
     ui.readingSection.textContent = '';
     ui.readingPage.textContent = '';
@@ -289,7 +292,7 @@
     ui.readingFlow.replaceChildren();
     ui.reader.hidden = true;
     ui.library.hidden = false;
-    document.body.classList.remove('reading');
+    document.documentElement.classList.remove('reading');
     setPreferences();
     drawFeature();
     drawCatalog();
@@ -398,9 +401,27 @@
     return nextRect ? columnOf(nextRect, edge) : null;
   }
 
-  function sizeFlow(flow, stride, height) {
-    flow.style.setProperty('--figure-max', `${Math.floor(height * 0.41)}px`);
-    flow.dataset.large = String((state.size >= 23 && stride < 460) || (state.size >= 26 && stride < 600));
+  function readingLayout() {
+    const viewport = ui.readViewport;
+    const bounds = viewport.getBoundingClientRect();
+    const width = viewport.clientWidth;
+    const height = Math.floor(Math.min(bounds.bottom, readerFooter.getBoundingClientRect().top) - bounds.top);
+    if (!width || height <= 0) return null;
+    const padding = getComputedStyle(viewport);
+    const top = parseFloat(padding.getPropertyValue('--page-top')) || 0;
+    const bottom = parseFloat(padding.getPropertyValue('--page-bottom')) || 0;
+    // Reserve room for glyph descenders and fractional line rounding in each fragment.
+    const breathingRoom = Math.max(4, Math.ceil(state.size * .20));
+    const column = Math.max(1, Math.floor(height - top - bottom - breathingRoom));
+    return { width, height, column, size: state.size };
+  }
+
+  function sizeFlow(flow, layout) {
+    const { width, column, size } = layout;
+    flow.style.setProperty('--column-height', `${column}px`);
+    flow.style.setProperty('--figure-max', `${Math.max(1, Math.floor(Math.min(column * .44, column - size * 3.2)))}px`);
+    flow.dataset.large = String((size >= 23 && width < 460) || (size >= 26 && width < 600));
+    flow.dataset.short = String(column < size * 13);
   }
 
   function countColumns(flow, stride) {
@@ -409,17 +430,18 @@
   }
 
   function paginate({ position, anchor, fromEnd = false, page: requestedPage } = {}) {
-    const { readViewport: viewport, readingFlow: flow } = ui;
-    const stride = viewport.clientWidth;
-    const height = viewport.clientHeight;
-    if (!reading?.part || reading.busy || !stride || !height) return;
+    if (!reading?.part || reading.busy) return;
+    const layout = readingLayout();
+    if (!layout) return;
+    const flow = ui.readingFlow;
     clearSwipe();
     pageMotion?.cancel();
-    reading.stride = stride;
-    sizeFlow(flow, stride, height);
+    reading.stride = layout.width;
+    reading.layout = layout;
+    sizeFlow(flow, layout);
     flow.style.setProperty('--reader-shift', '0px');
-    reading.pages = countColumns(flow, stride);
-    ensurePageIndex(stride, height);
+    reading.pages = countColumns(flow, layout.width);
+    ensurePageIndex(layout);
     const edge = firstEdge();
     let page = requestedPage ?? (fromEnd ? reading.pages - 1 : 0);
     let restored;
@@ -452,8 +474,8 @@
     catch (error) { /* Page numbers are available in memory. */ }
   }
 
-  function ensurePageIndex(stride, height) {
-    const key = `${reading.meta.key}:${stride}:${height}:${state.size}`;
+  function ensurePageIndex(layout) {
+    const key = `${reading.meta.key}:${layout.width}:${layout.column}:${layout.size}`;
     let plan = reading.pagination;
     if (plan?.key !== key) {
       const cached = paginationCache.get(key);
@@ -470,20 +492,20 @@
     if (!plan.total && !plan.started) {
       plan.started = true;
       const current = reading;
-      setTimeout(() => buildPageIndex(current, plan, stride, height), 90);
+      setTimeout(() => buildPageIndex(current, plan, layout), 90);
     }
   }
 
-  async function buildPageIndex(current, plan, stride, height) {
-    const active = () => reading === current && reading.pagination === plan;
-    if (!active()) return;
+  async function buildPageIndex(current, plan, layout) {
+    const active = () => reading === current && reading.pagination === plan && state.size === layout.size;
+    if (!active()) { plan.started = false; return; }
     const viewport = element('div', 'read-viewport pagination-viewport');
     viewport.setAttribute('aria-hidden', 'true');
     viewport.inert = true;
-    viewport.style.width = `${stride}px`;
-    viewport.style.height = `${height}px`;
+    viewport.style.width = `${layout.width}px`;
+    viewport.style.height = `${layout.height}px`;
     const flow = element('article', 'flow');
-    sizeFlow(flow, stride, height);
+    sizeFlow(flow, layout);
     viewport.append(flow);
     ui.readerStage.append(viewport);
     try {
@@ -500,7 +522,7 @@
         await Promise.all(pictures);
         if (!active()) return;
         if (!plan.counts[index]) {
-          plan.counts[index] = countColumns(flow, stride);
+          plan.counts[index] = countColumns(flow, layout.width);
           numberSections(plan);
         }
         if (!current.busy) refreshPageNumbers();
@@ -510,9 +532,9 @@
       }
     } catch (error) {
       console.error(error);
-      plan.started = false;
       if (active() && ui.contentsDialog.open) ui.jumpStatus.textContent = 'شماره‌گذاری کامل نشد. فهرست را دوباره باز کنید.';
     } finally {
+      plan.started = false;
       viewport.remove();
     }
   }
@@ -681,7 +703,7 @@
   function openContents(focusPage = false) {
     if (!reading?.part || reading.busy) return;
     hideSwipeHint();
-    ensurePageIndex(reading.stride, ui.readViewport.clientHeight);
+    if (reading.layout) ensurePageIndex(reading.layout);
     ui.contentsBook.textContent = reading.meta.title;
     ui.jumpPage.value = '';
     ui.jumpPage.removeAttribute('aria-invalid');
@@ -707,6 +729,23 @@
     resizeFrame = requestAnimationFrame(() => {
       if (reading?.position && !reading.busy) paginate({ position: reading.position });
     });
+  }
+
+  function fitReaderFrame() {
+    if (ui.reader.hidden || (ui.contentsDialog.open && document.activeElement === ui.jumpPage)) return;
+    const visual = window.visualViewport;
+    if (visual && visual.scale > 1.02) { finishSwipe(null); return; }
+    const height = Math.floor(Math.min(window.innerHeight, visual?.height || window.innerHeight));
+    const top = Math.max(0, Math.floor(visual?.offsetTop || 0));
+    const { style } = ui.reader;
+    const previous = style.getPropertyValue('--reader-frame-height');
+    if (height > 0 && previous !== `${height}px`) style.setProperty('--reader-frame-height', `${height}px`);
+    if (style.getPropertyValue('--reader-frame-top') !== `${top}px`) style.setProperty('--reader-frame-top', `${top}px`);
+  }
+
+  function onViewportChange() {
+    fitReaderFrame();
+    if (!window.visualViewport || window.visualViewport.scale <= 1.02) restoreAfterResize();
   }
 
   function changeSize(direction) {
@@ -833,7 +872,7 @@
   ui.openContents.addEventListener('click', () => openContents());
   ui.openPageJump.addEventListener('click', () => openContents(true));
   ui.closeContents.addEventListener('click', () => ui.contentsDialog.close());
-  ui.contentsDialog.addEventListener('close', () => { if (reading) reading.pendingPage = null; });
+  ui.contentsDialog.addEventListener('close', () => { if (reading) reading.pendingPage = null; onViewportChange(); });
   ui.jumpForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const value = ui.jumpPage.value.trim().replace(/[۰-۹]/g, (digit) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))
@@ -899,11 +938,15 @@
       event.stopImmediatePropagation();
     }
   }, { capture: true });
-  window.visualViewport?.addEventListener('resize', () => {
-    const zoomed = window.visualViewport.scale > 1.02;
-    ui.readViewport.classList.toggle('is-zoomed', zoomed);
-    if (zoomed) finishSwipe(null);
-  });
+  ui.reader.addEventListener('touchmove', (event) => {
+    if (event.cancelable && event.touches.length === 1 && window.getSelection()?.isCollapsed !== false) event.preventDefault();
+  }, { passive: false });
+  ui.reader.addEventListener('wheel', (event) => {
+    if (event.cancelable && !event.ctrlKey && !event.metaKey) event.preventDefault();
+  }, { passive: false });
+  window.visualViewport?.addEventListener('resize', onViewportChange);
+  window.visualViewport?.addEventListener('scroll', fitReaderFrame, { passive: true });
+  window.addEventListener('resize', onViewportChange);
   document.addEventListener('keydown', (event) => {
     if (!reading || ui.contentsDialog.open || ui.settingsDialog.open || event.altKey || event.metaKey || event.ctrlKey) return;
     const forward = ['ArrowLeft', 'PageDown'].includes(event.key);
@@ -913,7 +956,6 @@
     turn(forward ? 1 : -1);
   });
   if ('ResizeObserver' in window) new ResizeObserver(restoreAfterResize).observe(ui.readViewport);
-  else window.addEventListener('resize', restoreAfterResize);
   window.addEventListener('pagehide', persist);
   window.addEventListener('hashchange', () => {
     const destination = readAddress();

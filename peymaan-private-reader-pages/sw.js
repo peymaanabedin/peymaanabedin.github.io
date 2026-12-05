@@ -1,21 +1,40 @@
 'use strict';
 
-const files = {"id":"0543ac23929309e467","catalog":"vault/library.json","volumes":["vault/50162a54ef40b4cb.json","vault/51bfb86b844da6b1.json","vault/97de517a75d23a65.json","vault/fad7d1bede87cb1a.json","vault/95f1e0f620dae9e5.json","vault/9e0c3e792d18f899.json","vault/7cdaa16a41b8e619.json","vault/53901c14fcfd92f9.json","vault/22b8a58191d7c8fe.json","vault/b20e76fcb4ee12d1.json","vault/3752c5f1dfe040f8.json","vault/ce3bb4faccce57dc.json","vault/c2ff85fae05c024e.json"],"shell":["manifest.webmanifest","assets/fonts.css","app/reader.css","app/pwa.css","assets/fonts/yekan-400.woff","assets/fonts/yekan-600.woff","assets/fonts/yekan-700.woff","assets/fonts/yekan-800.woff","assets/fonts/yekan-900.woff","assets/fonts/yekan-950.woff","icons/apple-touch-icon.png","icons/favicon-48.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","login.html","app/reader.js","app/pwa.js","app/fflate.js","assets/vault-config.js","assets/unlock.js","assets/entry.css"]};
+const files = {"id":"28a6080a1e6be3ea9f","vault":"998b4d88e26b43531680","catalog":"vault/library.json","volumes":["vault/50162a54ef40b4cb.json","vault/51bfb86b844da6b1.json","vault/97de517a75d23a65.json","vault/fad7d1bede87cb1a.json","vault/95f1e0f620dae9e5.json","vault/9e0c3e792d18f899.json","vault/7cdaa16a41b8e619.json","vault/53901c14fcfd92f9.json","vault/22b8a58191d7c8fe.json","vault/b20e76fcb4ee12d1.json","vault/3752c5f1dfe040f8.json","vault/ce3bb4faccce57dc.json","vault/c2ff85fae05c024e.json"],"shell":["manifest.webmanifest","assets/fonts.css","app/reader.css","app/pwa.css","assets/fonts/yekan-400.woff","assets/fonts/yekan-600.woff","assets/fonts/yekan-700.woff","assets/fonts/yekan-800.woff","assets/fonts/yekan-900.woff","assets/fonts/yekan-950.woff","icons/apple-touch-icon.png","icons/favicon-48.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","login.html","app/reader.js","app/pwa.js","app/fflate.js","assets/vault-config.js","assets/unlock.js","assets/entry.css"]};
 const root = new URL(self.registration.scope);
 const label = `peymaan-pages:${root.pathname}`;
 const shellCache = `${label}:shell:${files.id}`;
-const vaultCache = `${label}:vault:${files.id}`;
+const vaultCache = `${label}:vault:${files.vault}`;
 const marker = new URL('.offline-ready', root).href;
 const shellPaths = new Set(files.shell);
 const vaultPaths = new Set([files.catalog, ...files.volumes]);
 const urlFor = (path) => new URL(path, root).href;
 let generation = 0;
 let preparing;
+let selectedVault;
 const listeners = new Set();
 
+function savedVault() {
+  if (!selectedVault) {
+    selectedVault = (async () => {
+      const candidates = (await caches.keys()).filter((name) => name.startsWith(`${label}:vault:`));
+      if (candidates.includes(vaultCache)) return vaultCache;
+      const paths = [...vaultPaths].map(urlFor);
+      for (const name of candidates) {
+        const store = await caches.open(name);
+        const keys = new Set((await store.keys()).map((request) => request.url));
+        if (keys.has(marker) && paths.every((path) => keys.has(path))) return name;
+      }
+      return vaultCache;
+    })();
+  }
+  return selectedVault;
+}
+
 async function offlineReady() {
-  if (!(await caches.has(vaultCache))) return false;
-  const store = await caches.open(vaultCache);
+  const name = await savedVault();
+  if (!(await caches.has(name))) return false;
+  const store = await caches.open(name);
   return Boolean(await store.match(marker));
 }
 
@@ -25,8 +44,9 @@ async function fromShell(request, path) {
 }
 
 async function fromVault(request, path) {
-  if (await caches.has(vaultCache)) {
-    const cached = await (await caches.open(vaultCache)).match(urlFor(path));
+  const name = await savedVault();
+  if (await caches.has(name)) {
+    const cached = await (await caches.open(name)).match(urlFor(path));
     if (cached) return cached;
   }
   return fetch(request);
@@ -34,7 +54,7 @@ async function fromVault(request, path) {
 
 async function storeVault() {
   const current = generation;
-  const cache = await caches.open(vaultCache);
+  const cache = await caches.open(await savedVault());
   let completed = 0;
   let next = 0;
   const paths = [files.catalog, ...files.volumes];
@@ -76,8 +96,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    const kept = await savedVault();
     const old = (await caches.keys()).filter((name) => (name.startsWith(`${label}:shell:`) || name.startsWith(`${label}:vault:`)) &&
-      name !== shellCache && name !== vaultCache);
+      name !== shellCache && name !== kept);
     await Promise.all(old.map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -108,6 +129,11 @@ self.addEventListener('message', (event) => {
     event.waitUntil(preparing.then((response) => port.postMessage(response)).finally(() => listeners.delete(port)));
   } else if (type === 'reader-offline-forget') {
     generation += 1;
-    event.waitUntil(caches.delete(vaultCache).then(() => port.postMessage({ type: 'forgotten' })));
+    event.waitUntil((async () => {
+      const names = (await caches.keys()).filter((name) => name.startsWith(`${label}:vault:`));
+      await Promise.all(names.map((name) => caches.delete(name)));
+      selectedVault = null;
+      port.postMessage({ type: 'forgotten' });
+    })());
   }
 });
