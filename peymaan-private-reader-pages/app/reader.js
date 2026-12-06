@@ -61,7 +61,7 @@
     // Start from defaults if saved data is unreadable.
   }
   const state = {
-    tone: tones.has(stored.tone) ? stored.tone : transport?.defaultTone ?? 'warm',
+    tone: tones.has(stored.tone) ? stored.tone : transport?.defaultTone ?? (tones.has('cream') ? 'cream' : 'warm'),
     size: sizes.includes(stored.size) ? stored.size : 19,
     positions: Object.fromEntries(books.filter(({ key }) => stored.positions?.[key]?.part)
       .map(({ key }) => [key, stored.positions[key]])),
