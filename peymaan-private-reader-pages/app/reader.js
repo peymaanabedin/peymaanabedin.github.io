@@ -121,7 +121,7 @@
   }
 
   for (const [index, book] of books.entries()) {
-    book.searchText = normalize([book.title, book.author, book.coauthor, originalTitles[index]].join(' '));
+    book.searchText = normalize([book.title, book.author, book.coauthor, book.originalTitle || originalTitles[index]].join(' '));
   }
 
   function coverImage(book, className, lazy = false) {

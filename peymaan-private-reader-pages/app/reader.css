@@ -143,6 +143,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visibl
 .flow .figure-transcript,.flow .table-caption,.flow .reading-table caption{font-size:.82em;line-height:1.69;color:var(--reader-muted)}
 .flow figure,.flow .illustration{margin:.75em 0;text-align:center;break-inside:avoid-column}
 .flow figure img,.flow .plate-art img,.flow .image-grid img{display:block;height:auto;width:auto;max-width:100%;max-height:var(--figure-max,250px);object-fit:contain;margin:.35em auto}
+.flow figure.edition-mark img{width:26px}
+.flow figure.keyboard-shortcuts img{width:232px}
 .flow .gallery-row,.flow .plate-art,.flow .image-grid{display:block;position:static}
 .flow figcaption{text-align:start;margin-top:.5em;color:var(--reader-muted);font-size:.80em;line-height:1.64}
 .flow .ordered-list,.flow ul,.flow ol{padding-inline-start:1.16em;margin-block:.5em .95em}

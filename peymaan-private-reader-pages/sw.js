@@ -1,6 +1,6 @@
 'use strict';
 
-const files = {"id":"3978aa709e58d6b6c6","vault":"998b4d88e26b43531680","catalog":"vault/library.json","volumes":["vault/50162a54ef40b4cb.json","vault/51bfb86b844da6b1.json","vault/97de517a75d23a65.json","vault/fad7d1bede87cb1a.json","vault/95f1e0f620dae9e5.json","vault/9e0c3e792d18f899.json","vault/7cdaa16a41b8e619.json","vault/53901c14fcfd92f9.json","vault/22b8a58191d7c8fe.json","vault/b20e76fcb4ee12d1.json","vault/3752c5f1dfe040f8.json","vault/ce3bb4faccce57dc.json","vault/c2ff85fae05c024e.json"],"shell":["manifest.webmanifest","assets/fonts.css","app/reader.css","app/pwa.css","assets/fonts/yekan-400.woff","assets/fonts/yekan-600.woff","assets/fonts/yekan-700.woff","assets/fonts/yekan-800.woff","assets/fonts/yekan-900.woff","assets/fonts/yekan-950.woff","icons/apple-touch-icon.png","icons/favicon-48.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","login.html","app/reader.js","app/pwa.js","app/fflate.js","assets/vault-config.js","assets/unlock.js","assets/entry.css"]};
+const files = {"id":"0e80f8532c54a89563","vault":"998b4d88e26b43531680","catalog":"vault/f03104ef9ba02277.json","volumes":["vault/50162a54ef40b4cb.json","vault/51bfb86b844da6b1.json","vault/97de517a75d23a65.json","vault/fad7d1bede87cb1a.json","vault/95f1e0f620dae9e5.json","vault/9e0c3e792d18f899.json","vault/7cdaa16a41b8e619.json","vault/53901c14fcfd92f9.json","vault/22b8a58191d7c8fe.json","vault/b20e76fcb4ee12d1.json","vault/3752c5f1dfe040f8.json","vault/ce3bb4faccce57dc.json","vault/c2ff85fae05c024e.json","vault/d1b8b3cc5b8d1fe3.json","vault/da96fbd843e69554.json","vault/6a6b64473f648eba.json","vault/2178ac4e56dc14c8.json","vault/c4a239150e1af6e3.json","vault/af12ad31541f4c65.json","vault/ee811afd52e68e51.json","vault/990310788027c940.json","vault/aad4fb155f4ad675.json","vault/f82b913f032692e8.json","vault/56087e3da7956fef.json","vault/10fc6d9a4abfb6cc.json","vault/128e6f30b6450422.json","vault/bc6c4030e74c2683.json","vault/deb844581ae3a97a.json","vault/d0f669d39e249d04.json","vault/73dc5781a9702796.json","vault/56cf1c94cb8e5b22.json","vault/66336007f70c35fb.json","vault/18bf46de37b483e4.json","vault/865910856d9e8186.json"],"shell":["manifest.webmanifest","assets/fonts.css","app/reader.css","app/pwa.css","assets/fonts/yekan-400.woff","assets/fonts/yekan-600.woff","assets/fonts/yekan-700.woff","assets/fonts/yekan-800.woff","assets/fonts/yekan-900.woff","assets/fonts/yekan-950.woff","icons/apple-touch-icon.png","icons/favicon-48.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png","index.html","login.html","app/reader.js","app/pwa.js","app/fflate.js","assets/vault-config.js","assets/unlock.js","assets/entry.css"]};
 const root = new URL(self.registration.scope);
 const label = `peymaan-pages:${root.pathname}`;
 const shellCache = `${label}:shell:${files.id}`;
@@ -35,7 +35,8 @@ async function offlineReady() {
   const name = await savedVault();
   if (!(await caches.has(name))) return false;
   const store = await caches.open(name);
-  return Boolean(await store.match(marker));
+  const keys = new Set((await store.keys()).map((request) => request.url));
+  return keys.has(marker) && [...vaultPaths].every((path) => keys.has(urlFor(path)));
 }
 
 async function fromShell(request, path) {
@@ -52,6 +53,18 @@ async function fromVault(request, path) {
   return fetch(request);
 }
 
+async function copyVaultFile(cache, path, current) {
+  const url = urlFor(path);
+  if (await cache.match(url)) return;
+  const aborter = new AbortController();
+  const timer = setTimeout(() => aborter.abort(), 150000);
+  try {
+    const result = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: aborter.signal });
+    if (!result.ok || !result.headers.get('Content-Type')?.toLowerCase().includes('json')) throw new Error('Encrypted file is unavailable.');
+    if (current === generation) await cache.put(url, result);
+  } finally { clearTimeout(timer); }
+}
+
 async function storeVault() {
   const current = generation;
   const cache = await caches.open(await savedVault());
@@ -65,17 +78,7 @@ async function storeVault() {
     for (;;) {
       const path = paths[next++];
       if (!path || current !== generation) return;
-      const url = urlFor(path);
-      if (!await cache.match(url)) {
-        const aborter = new AbortController();
-        const timer = setTimeout(() => aborter.abort(), 30000);
-        try {
-          const result = await fetch(url, { cache: 'no-store', credentials: 'omit', signal: aborter.signal });
-          if (!result.ok || !result.headers.get('Content-Type')?.toLowerCase().includes('json')) throw new Error('Encrypted file is unavailable.');
-          if (current !== generation) return;
-          await cache.put(url, result);
-        } finally { clearTimeout(timer); }
-      }
+      await copyVaultFile(cache,path,current);
       if (path !== files.catalog) { completed += 1; report(); }
     }
   }
@@ -90,6 +93,15 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(shellCache);
     await cache.addAll(files.shell.map((path) => new Request(urlFor(path), { cache: 'reload' })));
+    const vault = await savedVault();
+    if (await caches.has(vault)) {
+      const offline = await caches.open(vault);
+      if (await offline.match(marker)) {
+        // The new catalog opens the previously downloaded books immediately.
+        // Remaining books are saved on demand once the updated app opens online.
+        await copyVaultFile(offline,files.catalog,generation);
+      }
+    }
     await self.skipWaiting();
   })());
 });

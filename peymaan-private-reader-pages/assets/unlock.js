@@ -26,7 +26,13 @@
 
   const secure = window.isSecureContext && Boolean(window.crypto?.subtle);
   const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(`${scopeName}:account`) : null;
-  const decodeBase64 = (value) => Uint8Array.fromBase64 ? Uint8Array.fromBase64(value) : Uint8Array.from(atob(value), (c) => c.charCodeAt(0));
+  function decodeBase64(value) {
+    if (Uint8Array.fromBase64) return Uint8Array.fromBase64(value);
+    const data = atob(value);
+    const bytes = new Uint8Array(data.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = data.charCodeAt(i);
+    return bytes;
+  }
 
   class Unavailable extends Error {}
 
