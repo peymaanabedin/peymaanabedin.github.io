@@ -144,6 +144,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visibl
 .flow .figure-transcript,.flow .table-caption,.flow .reading-table caption{font-size:.82em;line-height:1.69;color:var(--reader-muted)}
 .flow figure,.flow .illustration{margin:.75em 0;text-align:center;break-inside:avoid-column}
 .flow figure img,.flow .plate-art img,.flow .image-grid img{display:block;height:auto;width:auto;max-width:100%;max-height:var(--figure-max,250px);object-fit:contain;margin:.35em auto}
+.flow img.math-symbol{display:inline-block;height:.94em;width:auto;max-width:7em;object-fit:contain;vertical-align:-.09em}
+[data-tone="night"] .flow img.math-symbol{filter:invert(1);mix-blend-mode:screen}
+.flow .equation{font-family:Consolas,monospace;direction:ltr;text-align:left;text-indent:0;overflow-wrap:anywhere}
+.flow .equation-example{display:block;margin:.54em 0;direction:ltr;text-align:left;unicode-bidi:isolate}
+.flow .math-token{white-space:nowrap;unicode-bidi:isolate}
 .flow figure.edition-mark img{width:26px}
 .flow figure.keyboard-shortcuts img{width:232px}
 .flow .gallery-row,.flow .plate-art,.flow .image-grid{display:block;position:static}
