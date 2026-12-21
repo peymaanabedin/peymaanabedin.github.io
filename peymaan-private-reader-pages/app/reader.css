@@ -141,6 +141,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visibl
 .flow .idx-head,.flow .glossary-term{font-weight:900}
 .flow .glossary-entry{border-block-end:1px solid var(--reader-rule);padding-block:.24em .55em;margin-bottom:.45em;break-inside:avoid-column}
 .flow .glossary-entry p{padding:0;text-indent:0}
+.flow .glossary-label{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 .75em;margin-block-end:.18em}
+.flow .glossary-label .glossary-term{color:var(--reader-muted);font-size:.87em;font-weight:650}
+.flow .truth-rows{display:flex;flex-wrap:wrap;gap:.22em 1em;justify-content:space-between;font-size:.81em;margin-block:.6em}
+.flow .truth-rows span{white-space:nowrap}
 .flow .figure-transcript,.flow .table-caption,.flow .reading-table caption{font-size:.82em;line-height:1.69;color:var(--reader-muted)}
 .flow figure,.flow .illustration{margin:.75em 0;text-align:center;break-inside:avoid-column}
 .flow figure img,.flow .plate-art img,.flow .image-grid img{display:block;height:auto;width:auto;max-width:100%;max-height:var(--figure-max,250px);object-fit:contain;margin:.35em auto}
