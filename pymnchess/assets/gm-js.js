@@ -1,7 +1,7 @@
 /* PYMN 7.1 | Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. No use or copying without prior written authorization. See LICENSES.txt. */
 // developed by peymaan abedinpour peymaanabedinpour.ir
 /* Generated JavaScript of pymn 7.1 via Binaryen. */
-globalThis.pymnPure=function(env){
+globalThis.pymnGMPure=function(env){
 
   var bufferView;
   var base64ReverseLookup = new Uint8Array(123/*'z'+1*/);

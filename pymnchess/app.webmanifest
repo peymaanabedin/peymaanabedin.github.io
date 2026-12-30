@@ -1,15 +1,15 @@
 {
-  "name": "pymn | شطرنج",
-  "short_name": "pymn",
+  "name": "PYMN | بازی و آنالیز شطرنج",
+  "short_name": "PYMN",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0d1729",
-  "theme_color": "#0d1729",
+  "background_color": "#0b1526",
+  "theme_color": "#0b1526",
   "dir": "rtl",
   "lang": "fa",
-  "description": "شطرنج آفلاین با شش شخصیت و موتور pymn 7.1",
+  "description": "شطرنج و آنالیز آفلاین با موتور مستقل PYMN",
   "categories": [
     "games",
     "sports"

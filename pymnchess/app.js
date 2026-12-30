@@ -1,5 +1,5 @@
-/* PYMN 7.1 | Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. No use or copying without prior written authorization. See LICENSES.txt. */
 // developed by peymaan abedinpour peymaanabedinpour.ir
+// Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. Proprietary PYMN code.
 'use strict';
 const $=id=>document.getElementById(id),all=s=>[...document.querySelectorAll(s)];
 const {Chess}=BoardRules,init=new Chess(),nameOf={k:'شاه',q:'وزیر',n:'اسب',b:'فیل',r:'رخ',p:'پیاده'};
@@ -8,56 +8,258 @@ const balance={p:[0,-.8],k:[0,.5],r:[0,-1.5],n:[1,0],q:[0,1.25],b:[0,1]};
 function piece(t,c){return '<svg class="man '+c+'" viewBox="0 0 64 64" aria-hidden="true"><use transform="translate('+balance[t].join(' ')+')" href="#'+t+'"/></svg>'}
 const other=c=>c==='w'?'b':'w',colorFa=c=>c==='w'?'سفید':'سیاه',board=$('board'),abc='abcdefgh',qname=(x,y)=>abc[x]+(8-y);
 const styles={
- PYMN:['انجین PYMN','جست‌وجوی مشترک با اولویت قدرت','PYMN'],
- Fischer:['بابی فیشر','فیل فعال و نفوذ رخ در ستون باز','Bobby Fischer'],
- Kasparov:['گری کاسپاروف','شکستن مرکز و به دست گرفتن ابتکار','Garry Kasparov'],
- Karpov:['آناتولی کارپف','مهار ضدبازی و محدود کردن سوارها','Anatoly Karpov'],
- Carlsen:['مگنوس کارلسن','شاه فعال و فشار مداوم در آخر بازی','Magnus Carlsen'],
- Alekhine:['الکساندر آلخین','هماهنگی سوارها و تهدیدهای دوگانه','Alexander Alekhine'],
- Tal:['میخائیل تال','حمله به شاه و قربانی برای ابتکار','Mikhail Tal']
+ Brilliant:['درخشان','میان حرکت‌های نزدیک، دام و قربانی حساب‌شده را ترجیح می‌دهد. مثلاً با دادن پیاده راه حمله به شاه را باز می‌کند.'],
+ Artist:['هنرمند','دنبال هماهنگی مهره‌ها و تهدیدهای پنهان می‌گردد. گاهی یک حرکت آرام اسب، دو تهدید هم‌زمان می‌سازد.'],
+ Romantic:['رمانتیک','برای فشار روی شاه بیشتر ریسک می‌کند. راحت‌تر از یک پیاده می‌گذرد تا ستون رخ را باز کند و حمله را ادامه دهد.'],
+ Maestro:['استاد','ریسک کمتری می‌پذیرد. وقتی دو حرکت تقریباً هم‌ارزند، به ایده‌ای میدان می‌دهد که ابتکار عمل را حفظ کند.'],
+ Classical:['کلاسیک','بهترین امتیاز جست‌وجو را ملاک می‌گیرد. دام و قربانی پاداش اضافه ندارند و وقتی قوی باشند انتخاب می‌شوند.']
 };
-const roster=Object.keys(styles).slice(1);
-const encounterCounts=[[0, 0, 0, 0, 0, 7], [0, 0, 84, 2, 0, 9], [0, 83, 0, 4, 0, 7], [0, 1, 3, 0, 0, 0], [0, 0, 0, 0, 0, 0], [5, 3, 11, 0, 0, 0]];
-const validStyle=s=>Object.prototype.hasOwnProperty.call(styles,s);
-const soundDefault={style:'PYMN',duel:false,w:'Fischer',b:'Tal',pace:1,mode:typeof WebAssembly==='object'?'fast':'js',audio:true,light:false,coord:true,hints:true,premoves:true,autoQ:false,minutes:3,side:'w'};
+// developed by peymaan abedinpour peymaanabedinpour.ir
+const profiles={
+ Fischer:['بابی فیشر','فیل را روی قطر باز می‌نشاند و با نفوذ رخ، برتری کوچک را به برد نزدیک می‌کند.','Bobby Fischer','دقت'],
+ Kasparov:['گری کاسپاروف','مرکز را به‌موقع می‌شکند تا با چند تهدید پی‌درپی فرصت دفاع را بگیرد.','Garry Kasparov','ابتکار'],
+ Karpov:['آناتولی کارپف','اول ضدبازی را مهار می‌کند، بعد خانه‌های خوب را یکی‌یکی از حریف می‌گیرد.','Anatoly Karpov','مهار'],
+ Carlsen:['مگنوس کارلسن','در موقعیت‌های برابر فشار را حفظ می‌کند و در آخر بازی شاه را به میدان می‌آورد.','Magnus Carlsen','آخر بازی'],
+ Alekhine:['الکساندر آلخین','با هماهنگی سوارها و تهدیدهای دوگانه، مسیر ترکیب را چند حرکت زودتر می‌چیند.','Alexander Alekhine','ترکیب'],
+ Tal:['میخائیل تال','برای باز کردن راه شاه، ماده می‌دهد و حریف را بین چند دفاع دشوار می‌گذارد.','Mikhail Tal','قربانی']
+};
+const grandmasters=Object.keys(profiles),isGM=k=>grandmasters.includes(k);
+const isModel=k=>isGM(k)||k==='PYMN';
+const isSeat=k=>isModel(k)||Object.hasOwn(styles,k);
+const photo=id=>'<i class="face face'+grandmasters.indexOf(id)+'" aria-hidden="true"></i>';
+const seatName=k=>isGM(k)?profiles[k][0]:k==='PYMN'?'PYMN':styles[k][0];
+const seatIcon=k=>isGM(k)?photo(k):k==='PYMN'?'<img class="face" src="assets/rook.png" alt="">':styleGlyph(k);
+function parsePair(tags){
+ const sides=(tags.PymnCharacter||'').split(/\s+vs\s+/i);
+ return sides.length===2&&sides.every(isSeat)?{w:sides[0],b:sides[1]}:null
+}
+function usePair(v){return !!(v&&isSeat(v.w)&&isSeat(v.b)&&v.w!==v.b)}
+let pair=null,chooser='style',delayTimer=0,paused=false,queuedMove=null,workerKey='',sourceInfo=null;
+const watching=()=>mode==='setup'?!!pref.duel:!!pair;
+const seat=c=>watching()?(mode==='setup'?pref[c]:pair[c]):human===c?'':mode==='setup'?pref.style:gameStyle;
+const dualLabel=k=>isGM(k)?profiles[k][0]:k==='PYMN'?'PYMN':'PYMN · '+styles[k][0];
+function engineName(c){
+ const key=seat(c);
+ return !key?'Player':isGM(key)?'PYMN 7.1 - '+profiles[key][2]:key==='PYMN'?'PYMN 7.1':'pymn 6.3'+(pair?' - '+key:'')
+}
+function updateDuel(){
+ $('setup').classList.toggle('watching',pref.duel);
+ $('pairPick').hidden=!pref.duel;
+ for(const id of ['solo','duel'])$(id).setAttribute('aria-pressed',String(pref.duel===(id==='duel')));
+ for(const c of ['w','b']){
+   const k=pref[c],button=$(c==='w'?'pickW':'pickB');
+   button.innerHTML=seatIcon(k)+'<span><small><i class="colorDot '+c+'"></i>'+colorFa(c)+'</small><strong>'+seatName(k)+'</strong></span>';
+   button.setAttribute('aria-label','انتخاب '+colorFa(c)+'، '+seatName(k))
+ }
+ if(!$('start').disabled&&!$('start').classList.contains('canRetry'))$('start').querySelector('span').textContent=pref.duel?'شروع مسابقه':'شروع بازی';
+ $('pickStyle').querySelector('.styleText span').textContent=isGM(pref.style)?'استادبزرگ':'سبک بازی';
+ for(const bt of all('[data-pace-watch]'))bt.setAttribute('aria-pressed',String(pref.pace===Number(bt.dataset.paceWatch)));
+}
+function changeSetup(){
+ savePrefs();controls();draw();syncEngines()
+}
+function loadChoices(target){
+ chooser=target;
+ showStyles(isGM(pref[chooser])?'gm':'engine')
+}
+function inSheet(id,btn){
+ const blocked=chooser!=='style'&&pref[other(chooser)]===id;
+ const selected=pref[chooser]===id;
+ btn.setAttribute('aria-pressed',String(selected));btn.dataset.style=id;btn.disabled=blocked;
+ if(blocked){
+   btn.classList.add('already');btn.title='بازیکن '+colorFa(other(chooser));
+   const mark=btn.querySelector('.choice');if(mark)mark.textContent=colorFa(other(chooser))
+ }
+ if(!blocked)btn.onclick=()=>{
+   if(mode!=='setup')return;
+   pref[chooser]=id;
+   closeStyles();changeSetup()
+ }
+ $('styleOptions').append(btn)
+}
+function masterOption(id){
+ const [fa,about,en,kind]=profiles[id],btn=document.createElement('button');
+ btn.className='masterOption';
+ btn.innerHTML=photo(id)+'<span class="portraitInfo"><span class="masterName"><strong>'+fa+'</strong><em>'+kind+'</em></span><bdi dir="ltr">'+en+'</bdi><small>'+about+'</small></span><i class="choice">'+(id===pref[chooser]?icon('check'):'')+'</i>';
+ inSheet(id,btn)
+}
+function wireChoices(){
+ for(const id of ['solo','duel'])$(id).onclick=()=>{
+   if(mode!=='setup'||pref.duel===(id==='duel'))return;
+   pref.duel=id==='duel';savePrefs();reset()
+ };
+ $('exchange').onclick=()=>{if(mode==='setup'){[pref.w,pref.b]=[pref.b,pref.w];changeSetup()}};
+ $('pickW').onclick=()=>loadChoices('w');$('pickB').onclick=()=>loadChoices('b');
+ $('gmTab').onclick=()=>showStyles('gm');$('styleTab').onclick=()=>showStyles('engine');
+ $('types').onkeydown=e=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+   e.preventDefault();
+   const gm=e.key==='Home'?false:e.key==='End'?true:$('styleTab').getAttribute('aria-selected')==='true';
+   showStyles(gm?'gm':'engine');$(gm?'gmTab':'styleTab').focus()
+ };
+ $('pauseMatch').onclick=()=>pauseMatch(!paused);
+ all('[data-pace-watch]').forEach(b=>b.onclick=()=>{
+   pref.pace=Number(b.dataset.paceWatch);savePrefs();updateDuel();
+   if(delayTimer)scheduleTurn()
+ })
+}
+
+
+// developed by peymaan abedinpour peymaanabedinpour.ir
+// A seat owns its search memory. Both seats may share an immutable compiled module.
+function lineup(){
+ if(watching())return [seat('w'),seat('b')].map(k=>isModel(k));
+ return [isModel(mode==='setup'?pref.style:gameStyle)]
+}
+function syncEngines(){
+ if(workerKey!==lineup().join('/')){retries=0;mkWorker();return true}
+ return false
+}
+function preparePool(use,report,fail,listen){
+ const types=lineup(),members=[],readySeats=new Set();let closed=false;
+ workerKey=types.join('/');
+ const pool={
+  postMessage(msg){
+   if(msg.newGame){for(const w of members)w?.postMessage(msg);return}
+   members[types.length===1||game.turn()==='w'?0:1].postMessage(msg)
+  },
+  terminate(){closed=true;for(const w of members)w?.terminate()}
+ };
+ types.forEach((gm,index)=>{
+   spawnPymn(use,report,gm).then(w=>{
+    if(closed){w.terminate();return}
+    members[index]=w;
+    w.onerror=e=>{e.preventDefault();if(!closed)fail()};
+    w.onmessage=({data:d})=>{
+     if(closed)return;
+     if(d.type==='ready'){
+       readySeats.add(index);if(readySeats.size!==types.length)return
+     }
+     listen(d)
+    }
+   }).catch(()=>{if(!closed)fail()})
+ });
+ return pool
+}
+function stopDuel(){
+ clearTimeout(delayTimer);delayTimer=0;paused=false;pair=null;queuedMove=null;sourceInfo=null
+}
+function scheduleTurn(){
+ clearTimeout(delayTimer);delayTimer=0;turnStart=0;
+ if(!pair||paused||mode!=='play')return;
+ delayTimer=setTimeout(()=>{
+   delayTimer=0;if(!pair||paused||mode!=='play'||!readied)return;
+   turnStart=now();think()
+ },[1450,690,205][pref.pace])
+}
+function acceptReply(d){
+ if(paused&&pair){queuedMove=d;refreshStatus();return}
+ if(pair)sourceInfo={source:d.source||'style',n:Number(d.support)||0,ply:moves.length+1};
+ playMove(d.uci,true)
+}
+function pauseMatch(next){
+ if(!pair||mode!=='play'||paused===next)return;
+ paused=next;
+ if(paused){
+   if(turnStart)remaining[game.turn()]=timeLeft(game.turn());
+   turnStart=0;clearTimeout(delayTimer);delayTimer=0;
+   if(remaining[game.turn()]<=0){timeout();return}
+ }else{
+   if(!atEnd())goto(moves.length,true);
+   if(queuedMove){
+    const d=queuedMove;queuedMove=null;acceptReply(d);return
+   }
+   if(readied){turnStart=now();think()}
+ }
+ refreshStatus();snapshot();tick()
+}
+function watchStatus(){
+ const live=!!pair&&mode==='play';
+ $('watchBar').hidden=!live;
+ $('match').classList.toggle('watchLive',live);
+ const restart=$('restart'),actions=$('match').querySelector('.matchButtons');
+ if(live&&restart.parentNode!==actions)actions.append(restart);
+ if(!live&&restart.parentNode===actions)$('engineState').before(restart);
+ $('restart').innerHTML=icon('add')+(live?'پایان تماشا':'بازی جدید');
+ if(!live)return;
+ $('resign').hidden=true;$('undo').hidden=true;
+ const active=atEnd()&&!paused;
+ const label=!readied?'آماده‌سازی مسابقه…':paused?'مسابقه متوقف است':!atEnd()?'مرور · مسابقه در جریان است':'نوبت '+seatName(pair[game.turn()]);
+ $('status').textContent=label;
+ $('match').classList.toggle('isPaused',paused);
+ $('pauseMatch').innerHTML=(paused?icon('play'):'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg>')+(paused?'ادامه':'مکث');
+ $('onAir').textContent=paused?'مکث':active?'زنده':'مرور';
+ $('originMove').textContent=!sourceInfo||!view?'مسابقهٔ شبیه‌سازی‌شده':sourceInfo.ply!==view?'حرکت '+view.toLocaleString('fa-IR'):
+  moves[view-1].san+'  ·  '+({h2h:'سابقهٔ رویارویی',archive:'آرشیو استاد',search:'جست‌وجوی تازه',style:'موتور PYMN'}[sourceInfo.source]||'موتور PYMN')+(sourceInfo.n?'  ·  '+sourceInfo.n.toLocaleString('fa-IR')+' نمونه':'')
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&pair&&mode==='play'&&!paused)pauseMatch(true)
+});
+
+
+// developed by peymaan abedinpour peymaanabedinpour.ir
+// HEAD bypasses the offline worker's GET cache. No requests to third parties.
+function setupSignal(){
+ const btn=$('signal'),local=/^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/.test(location.hostname);
+ const file=location.protocol==='file:';
+ const labels=['بی‌پاسخ','ضعیف','متوسط','خوب','عالی'];
+ let sampling=null,samples=[],last=0;
+ function summary(strength,word,ms,description){
+   btn.dataset.bars=String(strength);btn.dataset.state=file?'file':!navigator.onLine?'offline':word==='در حال سنجش'?'checking':strength?'online':'weak';
+   const time=ms!=null?Math.round(ms).toLocaleString('fa-IR')+' میلی‌ثانیه':'';
+   $('netPing').textContent=time;$('netWord').textContent=word;
+   $('netHelp').textContent=description+' محاسبهٔ حرکت روی دستگاه انجام می‌شود.';
+   btn.title=[word,time].filter(Boolean).join(' · ');btn.setAttribute('aria-label','وضعیت اتصال، '+btn.title);
+   $('netLocal').textContent=file?'اجرا از روی فایل':document.body.dataset.offline==='ready'?'آمادهٔ استفادهٔ آفلاین':'نسخهٔ وب';
+   $('netTest').hidden=file
+ }
+ async function probe(){
+   if(sampling){sampling.abort();sampling=null;btn.removeAttribute('aria-busy');$('netTest').disabled=false}
+   if(file){summary(0,'اجرای محلی',null,'برای این فایل اتصال به سایت لازم نیست.');return}
+   if(!navigator.onLine){samples=[];summary(0,'آفلاین',null,'مرورگر به شبکه دسترسی ندارد.');return}
+   const task=new AbortController();sampling=task;const start=performance.now();
+   const id=setTimeout(()=>task.abort(),4500);
+   $('netTest').disabled=true;btn.setAttribute('aria-busy','true');
+   try{
+     const r=await fetch('./app.webmanifest',{method:'HEAD',cache:'no-store',signal:task.signal,credentials:'omit'});
+     if(!r.ok)throw Error('ping');
+     if(sampling!==task)return;
+     samples.push(Math.max(1,performance.now()-start));samples=samples.slice(-3);
+     const ms=samples.slice().sort((a,b)=>a-b)[Math.floor(samples.length/2)];
+     const level=ms<120?4:ms<250?3:ms<500?2:1;
+     summary(level,local?'سرور محلی':labels[level],ms,local?'این زمان پاسخ همین رایانه است و کیفیت اینترنت را نشان نمی‌دهد.':'زمان پاسخ سایت بر پایهٔ حداکثر سه سنجش اخیر است.')
+   }catch{
+     if(sampling===task){samples=[];summary(0,navigator.onLine?'سایت پاسخ نداد':'آفلاین',null,'دریافت پاسخ از میزبان برنامه ممکن نشد.')}
+   }finally{
+     clearTimeout(id);if(sampling===task){last=performance.now();sampling=null;btn.removeAttribute('aria-busy');$('netTest').disabled=false}
+   }
+ }
+ summary(0,'در حال سنجش',null,'');
+ btn.onclick=()=>{show('connection');if(!sampling)probe()};$('netTest').onclick=probe;
+ for(const evt of ['online','offline'])window.addEventListener(evt,probe);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&performance.now()-last>10000)probe()});
+ setTimeout(probe,280);if(!file)setInterval(()=>{if(!document.hidden&&!sampling)probe()},45000)
+}
+
+
+const relativePower={"Romantic":"۱۰","Artist":"۸٫۶","Maestro":"۸٫۱","Brilliant":"۷٫۹","Classical":"۶٫۲"};
+const validStyle=s=>isGM(s)||Object.prototype.hasOwnProperty.call(styles,s);
+const soundDefault={duel:false,w:'Kasparov',b:'Karpov',pace:1,style:'Brilliant',mode:typeof WebAssembly==='object'?'fast':'js',audio:true,light:false,coord:true,hints:true,premoves:true,autoQ:false,minutes:3,side:'w'};
 function readLocal(k){return PymnLibrary.initial[k]}
 function writeLocal(k,v){PymnLibrary.state(k,v)}
 function defaults(raw){
- const prefs={...soundDefault,boardTone:'wood',...(raw||{})};
- if(!['olive','iris','apricot','wood'].includes(prefs.boardTone))prefs.boardTone='wood';
- if(!validStyle(prefs.style))prefs.style='PYMN';
- if(!validStyle(prefs.w))prefs.w='Fischer';
- if(!validStyle(prefs.b)||prefs.b===prefs.w)prefs.b=prefs.w==='Tal'?'Karpov':'Tal';
- if(![0,1,2].includes(prefs.pace))prefs.pace=1;
+ const prefs={...soundDefault,boardTone:'olive',...(raw||{})};
+ if(!['olive','iris','apricot','wood'].includes(prefs.boardTone))prefs.boardTone='olive';
+ if(!validStyle(prefs.style))prefs.style='Brilliant';
  if(![1,3,5,10].includes(prefs.minutes))prefs.minutes=3;
  if(!['w','b','r'].includes(prefs.side))prefs.side='w';
  if(!['fast','js'].includes(prefs.mode))prefs.mode=soundDefault.mode;
+ prefs.duel=prefs.duel===true;
+ if(![0,1,2].includes(prefs.pace))prefs.pace=1;
+ if(!usePair(prefs)){prefs.w='Kasparov';prefs.b='Karpov'}
  return prefs
 }
-let pref=defaults(),spectating=false,paused=false,choice='style',delayTimer=0;
-const face=id=>roster.includes(id)?'<i aria-hidden="true" class="photo ph'+roster.indexOf(id)+'"></i>':'<img class="photo" src="assets/rook.png" alt="">';
-function character(c){return spectating||mode==='setup'&&pref.duel?pref[c]:mode==='setup'?pref.style:gameStyle}
-function engineName(c){return c===human?'Player':character(c)==='PYMN'?'PYMN 7.1':'pymn 7 - '+styles[character(c)][2]}
-function updateDuel(){
- const setup=pref.duel;
- $('setup').classList.toggle('dueling',setup);
- $('solo').setAttribute('aria-pressed',String(!setup));$('duel').setAttribute('aria-pressed',String(setup));
- $('duo').hidden=$('encounters').hidden=!setup;
- $('start').querySelector('span').textContent=setup?'شروع مسابقه':'شروع بازی';
- for(const c of ['w','b'])$('choose'+c.toUpperCase()).innerHTML=face(pref[c])+'<span><small>'+colorFa(c)+'</small><strong>'+styles[pref[c]][0]+'</strong></span>';
- const first=roster.indexOf(pref.w),second=roster.indexOf(pref.b);
- const n=encounterCounts[first]?.[second]||0,total=n+(encounterCounts[second]?.[first]||0);
- $('encounters').textContent=(first<0||second<0)?'انجین PYMN در برابر '+styles[first<0?pref.b:pref.w][0]:total?total+' رویارویی در آموزش · '+n+' با این رنگ‌ها':'شبیه‌سازی بر پایهٔ داده‌های مستقل دو استاد';
- $('gallery').innerHTML=roster.map(id=>'<button data-master="'+id+'" title="'+styles[id][0]+'" aria-label="'+styles[id][0]+'" aria-pressed="'+(id===pref.style)+'">'+face(id)+'<small>'+styles[id][0].split(' ').pop()+'</small></button>').join('');
- all('[data-master]').forEach(btn=>btn.onclick=()=>{pref.style=btn.dataset.master;savePrefs();controls();draw()})
-}
-function clearDuel(){clearTimeout(delayTimer);delayTimer=0;paused=false;spectating=false}
-function timing(){return [1050,510,80][pref.pace]}
-function schedule(){
- clearTimeout(delayTimer);turnStart=0;
- delayTimer=setTimeout(()=>{delayTimer=0;if(!spectating||mode!=='play'||paused)return;turnStart=now();think()},timing())
-}
-
+let pref=defaults();
 const savePrefs=()=>writeLocal('prefs',pref);
 let game=new Chess(),moves=[],view=0,mode='setup',human='w',reverse=false,turnStart=0,remaining={w:180000,b:180000},outcome='*',why='',pending=null,selected='',legal=[],arrows=[],drag=null,ghost=null,prom=null,readied=false,worker=null,token=0,epoch=0,thinking=false,retries=0,watchdog=0,intent='',audioCtx=null,installPrompt=null,toastTimer,gameDate='',gameId='',gameStyle=pref.style;
 // Undo belongs to one game. Preserve it across reloads, never inherit it
@@ -67,7 +269,7 @@ let rootFen=init.fen(),reviewInfo=null,lockedPly=0,gameMinutes=pref.minutes,repl
 const moving=()=>mode==='play'&&view===moves.length,now=()=>performance.now(),atEnd=()=>view===moves.length;
 const visible=()=>Studio.board()||(atEnd()?game:new Chess(view===0?rootFen:moves[view-1].after));
 function toast(message){clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=message;toastTimer=setTimeout(()=>$('toast').hidden=true,2600)}
-function show(id){if(!$(id).open)$(id).showModal()}
+function show(id){Studio.pauseTour();if(id!=='result')KingScene.cancel();if(!$(id).open)$(id).showModal()}
 function timeLeft(c){if(mode==="end"&&view<moves.length)return clockAtView()[c];return Math.max(0,remaining[c]-(mode==='play'&&c===game.turn()&&turnStart>0?Math.max(0,now()-turnStart):0))}
 function clockText(ms){const n=Math.ceil(ms/1000);return ms<10000?'0:'+String(Math.floor(ms/1000)).padStart(2,'0')+'.'+Math.floor(ms%1000/100):String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function tick(){
@@ -75,7 +277,7 @@ function tick(){
    const p=$(id),c=p.dataset.color;if(!c)continue;
    const t=p.querySelector('.timer'),ms=timeLeft(c),label=reviewInfo&&!reviewInfo.hasClocks?'—:—':clockText(ms);
    if(t.textContent!==label)t.textContent=label;
-   p.classList.toggle('active',mode==='play'&&game.turn()===c);
+   p.classList.toggle('active',!paused&&mode==='play'&&game.turn()===c);
    t.classList.toggle('red',ms<10000)
  }
  if(mode==='play'&&turnStart&&timeLeft(game.turn())<=0)timeout();
@@ -84,20 +286,159 @@ function snapshot(){
  if(!PymnLibrary.ready)return;
  if(mode==='setup'){writeLocal('game',null);return}
  if(reviewInfo){writeLocal('game',{mode:'review',gameId,side:human,score:outcome,why,gameStyle,gameMinutes,left:remaining,date:gameDate,reviewInfo,reverse,view});return}
- writeLocal('game',{spectating,paused,duelWhite:pref.w,duelBlack:pref.b,rootFen,allowUndo,lockedPly,moves:moves.map(m=>m.uci),times:moves.map(m=>m.before),clocks:moves.map(m=>m.afterClock??null),left:{w:timeLeft('w'),b:timeLeft('b')},human,mode,outcome,why,when:Date.now(),date:gameDate,gameId,reverse,gameStyle,minutes:gameMinutes})
+ writeLocal('game',{pair,sourceInfo,rootFen,allowUndo,lockedPly,moves:moves.map(m=>m.uci),times:moves.map(m=>m.before),clocks:moves.map(m=>m.afterClock??null),left:{w:timeLeft('w'),b:timeLeft('b')},human,mode,outcome,why,when:Date.now(),date:gameDate,gameId,reverse,gameStyle,minutes:gameMinutes})
 }
-const audioCache=new Map();
-let audioPlayer;
-function wakeSound(){
- if(!pref.audio)return;
- const Context=window.AudioContext||window.webkitAudioContext;
- if(!audioCtx&&Context){try{audioCtx=new Context()}catch{}}
- if(audioCtx&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
- if(!audioCtx&&!audioPlayer&&typeof Audio==='function'){
-   audioPlayer=new Audio();audioPlayer.preload='auto';
-   if(location.protocol!=='file:')audioPlayer.crossOrigin='anonymous';
+// developed by peymaan abedinpour peymaanabedinpour.ir
+// Keep the game independent of Web Audio promises, which may never settle after an interruption.
+const Sfx=(()=>{
+ const active=new Set(),cache=new Map(),files=new Set(['start','move','take','check','castle','end']);
+ let player=null,hidden=document.hidden,queue=null,deadline=0,probe=0,settling=0,timeHead=0,repairing=false,broken=false,lastAttempt=-1000;
+ const usable=()=>pref.audio&&!hidden&&!document.hidden;
+ const safe=job=>{try{Promise.resolve(job()).catch(()=>{})}catch{}};
+ function silence(){
+   queue=null;clearTimeout(deadline);
+   for(const a of active){try{a.stop()}catch{}try{a.disconnect()}catch{}}
+   active.clear();
+   if(player)try{player.pause()}catch{}
  }
-}
+ function destroy(){
+   const old=audioCtx;audioCtx=null;
+   clearTimeout(probe);probe=0;clearTimeout(settling);repairing=broken=false;lastAttempt=-1000;
+   cache.clear();silence();player=null;
+   if(old){old.onstatechange=null;if(old.state!=='closed')safe(()=>old.close())}
+ }
+ function wav(name){
+   if(!usable()||!files.has(name)||typeof Audio!=='function')return;
+   try{
+     if(!player){player=new Audio();player.preload='auto'}
+     player.pause();player.src='./assets/'+name+'.wav';safe(()=>player.play())
+   }catch{}
+ }
+ function node(c,name){
+   if(!cache.has(name)){
+     const x=sample(name,c.sampleRate),b=c.createBuffer(1,x.length,c.sampleRate);
+     b.getChannelData(0).set(x);cache.set(name,b)
+   }
+   const a=c.createBufferSource();a.buffer=cache.get(name);a.connect(c.destination);
+   a.onended=()=>{active.delete(a);try{a.disconnect()}catch{}};
+   active.add(a);a.start(0)
+ }
+ function flush(c){
+   if(!usable()||c!==audioCtx||!queue||broken||repairing||c.state!=='running')return;
+   const item=queue;queue=null;clearTimeout(deadline);
+   if(performance.now()-item.at>260)return;
+   try{node(c,item.name);check(c)}catch{broken=true;wav(item.name)}
+ }
+ function request(c){
+   if(!usable()||c!==audioCtx||c.state==='closed')return;
+   lastAttempt=performance.now();
+   try{
+     Promise.resolve(c.resume()).then(()=>{
+       if(c!==audioCtx||!usable())return;
+       if(c.state==='running'){flush(c);check(c)}
+     }).catch(()=>{})
+   }catch{}
+ }
+ // Some interrupted contexts still report running even though their clock has stopped.
+ function check(c){
+   if(!usable()||probe||repairing||broken||c!==audioCtx)return;
+   timeHead=c.currentTime;
+   probe=setTimeout(()=>{
+     probe=0;if(c!==audioCtx||!usable())return;
+     if(c.state==='running'&&c.currentTime-timeHead>.001)return;
+     if(c.state==='running')cycle(c);
+     else if(c.state!=='closed'){
+       request(c);
+       clearTimeout(settling);
+       settling=setTimeout(()=>{if(c===audioCtx&&usable()&&c.state!=='running')broken=true},420)
+     }
+   },300)
+ }
+ function cycle(c){
+   if(repairing||c!==audioCtx||!usable())return;
+   repairing=true;clearTimeout(probe);probe=0;clearTimeout(settling);
+   for(const a of active)try{a.stop()}catch{}
+   const point=c.currentTime;
+   const proceed=()=>{if(c===audioCtx&&usable()&&repairing)request(c)};
+   try{Promise.resolve(c.suspend()).then(proceed,proceed)}catch{proceed()}
+   settling=setTimeout(()=>{
+     if(c!==audioCtx||!usable())return;
+     repairing=false;
+     if(c.state!=='running'||c.currentTime-point<.001){broken=true;return}
+     flush(c)
+   },340)
+ }
+ function wake(gesture=false){
+   if(!usable())return null;
+   const Context=window.AudioContext||window.webkitAudioContext;
+   if(!Context)return null;
+   if(audioCtx&&(audioCtx.state==='closed'||gesture&&broken))destroy();
+   if(!audioCtx){
+     try{audioCtx=new Context()}catch{return null}
+     const c=audioCtx;
+     c.onstatechange=()=>{
+       if(c!==audioCtx||!usable()||repairing)return;
+       if(c.state==='running'){broken=false;flush(c);check(c)}
+       else if(c.state==='closed')broken=true;
+       else{
+         for(const a of active)try{a.stop()}catch{}
+         check(c)
+       }
+     }
+   }
+   const c=audioCtx;
+   if(!repairing&&c.state!=='running'&&(gesture||performance.now()-lastAttempt>110))request(c);
+   if(!broken&&!repairing){flush(c);check(c)}
+   return c
+ }
+ function play(name){
+   if(!usable()||!files.has(name))return;
+   const c=wake(!!navigator.userActivation?.isActive);
+   if(!c||broken){wav(name);return}
+   clearTimeout(deadline);
+   const item=queue={name,at:performance.now()};
+   // Never replay a queue of obsolete moves once the phone is unlocked.
+   deadline=setTimeout(()=>{
+     if(queue!==item)return;
+     queue=null;
+     if(performance.now()-item.at<260)wav(name)
+   },165);
+   flush(c)
+ }
+ function background(){
+   if(hidden)return;
+   hidden=true;silence();clearTimeout(probe);clearTimeout(settling);probe=0;repairing=false;
+   const c=audioCtx;
+   if(c?.state==='running')safe(()=>c.suspend())
+ }
+ function foreground(){
+   if(document.hidden)return;
+   const wasHidden=hidden;hidden=false;
+   if(!pref.audio||!audioCtx)return;
+   // Re-arm even when iOS restores the page from its navigation cache.
+   if(wasHidden&&audioCtx.state==='running')request(audioCtx);
+   wake(false)
+ }
+ for(const evt of ['pointerdown','pointerup','touchend','keydown','click']){
+   document.addEventListener(evt,e=>{
+     if(!e.isTrusted||!pref.audio||document.hidden)return;
+     if(hidden)foreground();
+     if(!audioCtx||audioCtx.state!=='running'||broken)wake(true);
+   },{capture:true,passive:true})
+ }
+ document.addEventListener('visibilitychange',()=>document.hidden?background():foreground());
+ window.addEventListener('pagehide',background);
+ window.addEventListener('pageshow',foreground);
+ window.addEventListener('focus',foreground);
+ navigator.mediaDevices?.addEventListener?.('devicechange',foreground);
+ return {play,wake,destroy}
+})();
+function wakeSound(){Sfx.wake(true)}
+function sound(type='move'){Sfx.play(type)}
+
+
+
+
 // Original, short physical clicks. The same PCM can be used without Web Audio.
 function sample(type,rate){
  const vol={move:.38,take:.48,check:.46,castle:.43,end:.40,start:.28}[type]||.3;
@@ -114,49 +455,38 @@ function sample(type,rate){
  if(two)knock(offset,type==='check'?925:290,.128,.85);
  return pcm
 }
-function sound(type='move'){
- if(!pref.audio)return;
- try{
-   if(audioCtx){
-     const c=audioCtx;
-     if(!audioCache.has(type)){
-       const x=sample(type,c.sampleRate),b=c.createBuffer(1,x.length,c.sampleRate);
-       b.getChannelData(0).set(x);audioCache.set(type,b)
-     }
-     const a=c.createBufferSource();a.buffer=audioCache.get(type);a.connect(c.destination);a.start()
-   }else if(audioPlayer){
-     audioPlayer.src='./assets/'+type+'.wav';audioPlayer.play()?.catch(()=>{})
-   }
- }catch{}
-}
-function mkWorker(){
+function mkWorker(use=pref.mode){
  const e=++epoch;
+ clearTimeout(delayTimer);delayTimer=0;queuedMove=null;
  if(worker)worker.terminate();worker=null;thinking=false;readied=false;clearTimeout(watchdog);
- const use=pref.mode;
+ // Keep fallback scoped to this attempt. A reconnect should retry the preferred engine.
  $('engineStatus').textContent='آماده‌سازی موتور…';$('engineState').classList.remove('ready');
- $('start').disabled=true;
+ PymnLoader.begin();
  const onFail=()=>{
    if(e!==epoch)return;
-   if(use==='fast'){pref.mode='js';savePrefs();$('runtime').value='js';mkWorker();return}
-   if(retries++<1){mkWorker();return}
+   clearTimeout(boot);
+   if(use==='fast'){mkWorker('js');return}
+   if(retries++<1){mkWorker(use);return}
+   epoch++;
    clearTimeout(watchdog);worker?.terminate();worker=null;readied=false;thinking=false;
+   PymnLoader.finish(true);
    $('engineStatus').textContent='بارگذاری نشد. برای تلاش دوباره لمس کن';
    $('engineState').classList.remove('ready');
    if(mode==='play'){remaining[game.turn()]=timeLeft(game.turn());turnStart=0;snapshot()}
    refreshStatus()
  };
- const boot=setTimeout(()=>{if(!readied&&e===epoch)onFail()},22000);
- spawnPymn(use).then(w=>{
-  if(e!==epoch){w.terminate();return}
-  worker=w;
-  w.onerror=ev=>{ev.preventDefault();clearTimeout(boot);onFail()};
-  w.onmessage=({data:d})=>{
+ const limit=()=>setTimeout(()=>{if(!readied&&e===epoch)onFail()},28000);
+ let boot=limit();
+ worker=preparePool(use,(step,pc)=>{
+   if(e!==epoch||readied)return;
+   clearTimeout(boot);boot=limit();PymnLoader.report(step,pc)
+ },onFail,d=>{
    if(e!==epoch)return;
    if(d.type==='ready'){
-    clearTimeout(boot);readied=true;
+    clearTimeout(boot);readied=true;PymnLoader.finish();enableOffline();
     $('engineState').classList.add('ready');$('start').disabled=false;
-    $('engineStatus').textContent='pymn 7.1  ·  '+(use==='js'?'JavaScript':'WebAssembly');
-    if(mode==='play'&&!turnStart&&!paused&&!delayTimer)turnStart=now();
+    $('engineStatus').textContent=(lineup().includes(true)?'PYMN 7.1':'pymn 6.3')+'  ·  '+(use==='js'?'JavaScript':'WebAssembly');
+    if(mode==='play'&&!turnStart&&!paused)turnStart=now();
     refreshStatus();think();return
    }
    if(d.type==='error'){clearTimeout(boot);onFail();return}
@@ -165,19 +495,18 @@ function mkWorker(){
    if(d.type==='move'){
     clearTimeout(watchdog);thinking=false;
     if(!legalResult(d.uci)){onFail();return}
-    retries=0; $('speed').textContent=d.source==='h2h'?'رویارویی تاریخی':d.source==='archive'?'از آرشیو':'عمق '+(d.depth||1);
-    playMove(d.uci,true)
+    retries=0;
+    acceptReply(d)
    }
-  }
- }).catch(onFail)
+ });
 }
 function think(){
- if(paused||delayTimer)return;
+ if(paused||delayTimer||queuedMove)return;
  if(mode!=='play'||game.turn()===human||thinking||!readied||!worker)return;
  thinking=true;let id=++token;
  $('speed').textContent='';refreshStatus();
  const w=timeLeft('w'),b=timeLeft('b');
- worker.postMessage({id,style:character(game.turn()),versus:spectating&&character(other(game.turn()))!=='PYMN'?character(other(game.turn())):'Auto',fen:rootFen===init.fen()?null:rootFen,moves:moves.map(m=>m.uci),w,b});
+ worker.postMessage({id,style:seat(game.turn()),versus:pair&&isGM(pair[other(game.turn())])?pair[other(game.turn())]:'Auto',fen:rootFen===init.fen()?null:rootFen,moves:moves.map(m=>m.uci),w,b});
  clearTimeout(watchdog);
  watchdog=setTimeout(()=>{
    if(id!==token||!thinking||mode!=='play')return;
@@ -198,12 +527,14 @@ for(let i=0;i<64;i++){
 }
 function marks(b=visible()){
  const last=Studio.last()||(view?moves[view-1]:null),check=b.isCheck();
+ const pawn=selected&&b.get(selected)?.type==='p';
  for(let i=0;i<64;i++){
    const el=squares[i],sq=el.dataset.sq,pc=b.get(sq);
    el.classList.toggle('last',!!last&&(last.from===sq||last.to===sq));
    el.classList.toggle('sel',selected===sq);
    el.classList.toggle('legal',pref.hints&&legal.includes(sq));
-   el.classList.toggle('take',pref.hints&&legal.includes(sq)&&!!pc);
+   // A legal diagonal pawn move is a capture even if its target is empty.
+   el.classList.toggle('take',pref.hints&&legal.includes(sq)&&(!!pc||!!pawn&&sq[0]!==selected[0]));
    el.classList.toggle('pre',!!pending&&atEnd()&&(pending.from===sq||pending.to===sq));
    el.classList.toggle('danger',check&&pc?.type==='k'&&pc.color===b.turn());
  }
@@ -221,6 +552,108 @@ function drawArrows(temp){
 // Set the start of the transition from the actual painted position, including
 // a still-moving piece when the player steps quickly through the history.
 const motionOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The scene only decorates the displayed position. It never modifies chess rules or clocks.
+const KingScene=(()=>{
+ const layer=document.createElement('div');
+ layer.id='kingScene';layer.dir='ltr';layer.setAttribute('aria-hidden','true');
+ $('field').append(layer);
+ let active='',fallen=null,delay=0,showId='';
+ const crown='<svg viewBox="0 0 32 32"><path d="M5 21 2 9q0-3 3-1l6 4 4-8q1-2 2 0l4 8 6-4q3-2 3 1l-3 12q0 2-2 2H7q-2 0-2-2M6 27q0-1.5 2-1.5h16q2 0 2 1.5t-2 1.5H8q-2 0-2-1.5Z"/></svg>';
+ const tipped='<svg viewBox="0 0 32 32"><path d="M2 15h4v-4h3v4h2q-4-10 3-11 4-1 9 3l5-2v22l-5-2q-5 4-9 3-7-1-3-10H9v4H6v-4H2Z"/><path fill="var(--chip)" d="M14 13q-2-8 6-4v4zm0 6h6v4q-8 4-6-4"/></svg>';
+ function cancel(){
+   clearTimeout(delay);delay=0;showId='';layer.classList.remove('skip')
+ }
+ function clear(){
+   cancel();
+   fallen?.classList.remove('toppled','falling');
+   active='';fallen=null;layer.replaceChildren()
+ }
+ function reveal(){
+   const ok=showId===gameId&&mode==='end'&&atEnd()&&!Studio.shown()&&!document.querySelector('dialog[open]');
+   cancel();if(ok)show('result')
+ }
+ function result(animate){
+   cancel();
+   if(!animate||!active||!motionOK()){show('result');return}
+   showId=gameId;layer.classList.add('skip');
+   delay=setTimeout(reveal,layer.querySelector(".halfTag")?1220:3940)
+ }
+ $('field').addEventListener('click',event=>{
+   if(!delay)return;event.preventDefault();event.stopPropagation();reveal()
+ },true);
+ document.addEventListener('keydown',event=>{
+   if(delay&&['Escape','Enter',' '].includes(event.key)){
+     event.preventDefault();event.stopImmediatePropagation();reveal()
+   }
+ },true);
+ function chip(square,win,expand,caption,reason){
+   const idx=posIndex(square),col=idx%8,row=idx>>3;
+   const x=col*12.5+(col===7?9.5:9.95),y=row*12.5+(row===0?10.2:2.2);
+   const flag=document.createElement('div');
+   flag.className='kingTag '+(win?'victor':'loser');
+   flag.style.left=x+'%';flag.style.top=y+'%';
+   flag.innerHTML='<div class="endMini">'+(win?crown:tipped)+'</div>';
+   if(expand){
+     const bubble=document.createElement('div'),text=document.createElement('strong'),small=document.createElement('small');
+     bubble.className='endBubble';bubble.lang='fa';bubble.dir='rtl';
+     if(x>51)flag.classList.add('extendLeft');
+     // Keep Persian joining and diacritics intact during the animation.
+     caption.split(' ').forEach((word,i)=>{
+       const run=document.createElement('span');
+       run.textContent=word;run.style.setProperty('--i',i*3);text.append(run)
+     });
+     small.textContent=reason;bubble.append(text,small);flag.append(bubble)
+   }
+   layer.append(flag)
+ }
+ function half(square,color){
+   const i=posIndex(square),col=i%8,row=i>>3;
+   const badge=document.createElement('div');
+   badge.className='halfTag '+color;
+   badge.style.left=(col*12.5+(col===7?9.2:11.73))+'%';
+   badge.style.top=(row*12.5+(row===0?3.3:.8))+'%';
+   badge.style.setProperty('--pair',(color==='w'?85:177)+'ms');
+   // Draw a real fraction, independent of device fonts and RTL digit shaping.
+   badge.innerHTML='<div class="halfFace"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M9 18q7 0 9-5h5v21h-7V22h-7zM35 13h7L27 51h-7zM36 51v-4q0-4 7-8 5-3 5-5 0-2-2.5-2-3 0-3 3H36q0-9 10-9 9.5 0 9.5 7.5 0 5-7 8.5l-4 3h11v6z"/></svg></div>';
+   layer.append(badge)
+ }
+ function paint(b,step){
+   if(mode!=='end'||!atEnd()||Studio.board()){clear();return}
+   const checkmate=b.isCheckmate();
+   const tags=reviewInfo?game.getHeaders():{};
+   const ending=[why,tags.Termination,tags.PymnEnding].filter(Boolean).join(' ');
+   const timed=/زمان|on time|time forfeit|time out|timeout/i.test(ending);
+   const resigned=/تسلیم|resign/i.test(ending);
+   const decisive=timed||resigned;
+   const winner=checkmate?other(b.turn()):decisive&&outcome==='1-0'?'w':decisive&&outcome==='0-1'?'b':'';
+   const draw=!winner&&(outcome==='1/2-1/2'||(outcome==='*'&&b.isDraw()));
+   if(!winner&&!draw){clear();return}
+   const key=[gameId,view,reverse,winner,b.fen()].join('|');
+   if(active===key)return;
+   const flip=active!=='';clear();
+   let winSq='',lostSq='';
+   for(const el of squares){
+     const p=b.get(el.dataset.sq);if(p?.type!=='k')continue;
+     if(p.color===(winner||'w'))winSq=el.dataset.sq;else lostSq=el.dataset.sq
+   }
+   if(!winSq||!lostSq)return;
+   active=key;
+   const play=motionOK()&&!flip&&(!!step||!Studio.shown());
+   const wait=step?(step.release?90:180):0;
+   layer.style.setProperty('--land',wait+'ms');
+   layer.classList.toggle('running',play);
+   if(draw){half(winSq,'w');half(lostSq,'b');return}
+   fallen=squares[posIndex(lostSq)];fallen.style.setProperty('--land',wait+'ms');
+   fallen.classList.add('toppled');fallen.classList.toggle('falling',play);
+   const observer=!!pair||!!reviewInfo?.names,won=winner===human;
+   const label=observer?(winner==='w'?'سفید برد':'سیاه برد'):won?'شما بردید!':'شما باختید';
+   const reason=checkmate?'کیش‌ومات':resigned?((won||observer)?'تسلیم حریف':'تسلیم'):'پایان زمان';
+   chip(lostSq,false,play&&!observer&&!won,label,reason);
+   chip(winSq,true,play&&(observer||won),label,reason)
+ }
+ return {clear,paint,result,cancel,skip(){if(delay)reveal()}}
+})();
+
 function flightOrigin(move){
  if(!move||!motionOK())return null;
  const from=move.back?move.to:move.from, to=move.back?move.from:move.to;
@@ -283,16 +716,17 @@ function draw(animate){
  const material=b.board().flat().reduce((v,p)=>!p?v:v+values[p.type]*(p.color==='w'?1:-1),0);
  for(const id of ['above','below']){
    const c=reverse===(id==='above')?'w':'b',el=$(id);
-   const person=(!(mode==='setup'&&pref.duel)&&c===human)||reviewInfo?.names;
-   const avatar=person?icon('user'):face(character(c));
+   const person=!watching()&&(c===human||reviewInfo?.names);
+   const avatar=isGM(seat(c))?photo(seat(c)):person?icon('user'):'<img src="assets/rook.png" alt="">';
    el.dataset.color=c;
    if(el._avatar!==avatar){el.querySelector('.avatar').innerHTML=avatar;el._avatar=avatar}
    const label=el.querySelector('strong'),who=playerName(c);
-   if(label.textContent!==who){label.dir='auto';label.textContent=who;label.title=who}
+   if(label.textContent!==who){label.dir=person||isGM(seat(c))?'auto':'ltr';label.textContent=who;label.title=who}
    updateTakes(el,c,material*(c==='w'?1:-1));
  }
- tick();historyUI();refreshStatus();Studio.sync();
- if(flight)moveAnimation(animate,flight)
+ tick();historyUI();refreshStatus();Studio.sync(!!flight);
+ if(flight)moveAnimation(animate,flight);
+ KingScene.paint(b,animate)
 }
 function historyUI(){
  const a=$('moves'),ribbon=$('ribbon');
@@ -333,27 +767,25 @@ function refreshStatus(){
  $('setup').hidden=mode!=='setup';$('pickStyle').disabled=mode!=='setup';$('match').hidden=mode==='setup';
  $('restart').hidden=mode!=='play';$('rematch').hidden=mode!=='end';$('resign').hidden=mode!=='play';
  $('runtime').disabled=mode==='play';
- $('spectator').hidden=!(spectating&&mode==='play');$('resign').hidden=mode!=='play'||spectating;
- $('holdGame').textContent=paused?'ادامه':'مکث';
- $('paceGame').textContent=['آهسته','عادی','سریع'][pref.pace];
  const done=mode==='end';$('reviewBar').hidden=!done;
  if(done)Studio.status();
  $('analyseResult').disabled=$('analyse').disabled=!moves.length;$('undo').hidden=mode!=='play'||!allowUndo;
  $('playback').disabled=!moves.length;
- if(done&&!replayTimer)$('playback').innerHTML=icon('play')+(atEnd()?'پخش از ابتدا':'پخش');
+ if(done&&!replayTimer&&!Studio.shown())$('playback').innerHTML=icon('play')+(atEnd()?'پخش از ابتدا':'پخش');
  if(done)$('branch').disabled=!readied||visible().isGameOver();
  $('branchStart').disabled=!readied;
  $('again').disabled=!readied;
  $('undo').disabled=!allowUndo||mode!=='play'||!moves.some((m,i)=>i>=lockedPly&&m.color===human)||!atEnd();
  $('status').textContent=!atEnd()?'مرور بازی'+(mode==='play'?' · ساعت فعال است':''):mode==='end'?why:!readied?'آماده‌سازی موتور…':game.turn()===human?'نوبت شماست':pending?'پیش‌حرکت ثبت شد':'در حال فکر…';
- if(spectating&&mode==='play')$('status').textContent=paused?'مکث مسابقه':!atEnd()?'مرور مسابقه':'نوبت '+playerName(game.turn());
  $('match').classList.toggle('thinking',thinking);
  if(!thinking||!atEnd())$('speed').textContent=mode==='end'?outcome:game.isCheck()?'کیش':'';
+ watchStatus()
 }
-function goto(n,auto=false){
+function goto(n,auto=false,cut=false){
+ if(!auto)Studio.manual();
  Studio.clearPreview();
  if(!auto)pauseReplay();
- cleanDrag();dismiss();clearChoice();arrows=[];const oldView=view;view=Math.max(0,Math.min(moves.length,n));draw(Math.abs(view-oldView)===1?{...moves[Math.max(view,oldView)-1],back:view<oldView}:null);
+ cleanDrag();dismiss();clearChoice();arrows=[];const oldView=view;view=Math.max(0,Math.min(moves.length,n));draw(!cut&&Math.abs(view-oldView)===1?{...moves[Math.max(view,oldView)-1],back:view<oldView}:null);
  if(reviewInfo&&!auto)snapshot()
 }
 function legalResult(u){
@@ -366,31 +798,33 @@ function timeWin(c){
 }
 function timeout(){
  if(mode!=='play')return;
- const c=game.turn();remaining[c]=0;const winner=timeWin(other(c));finish(winner,winner?(spectating?'برد زمانی '+playerName(winner):winner===human?'برد زمانی شما':'پایان زمان شما'):'تساوی با پایان زمان')
+ const c=game.turn();remaining[c]=0;const winner=timeWin(other(c));finish(winner,winner?pair?'پایان زمان '+colorFa(c):(winner===human?'برد زمانی شما':'پایان زمان شما'):'تساوی با پایان زمان')
 }
 function finish(winner,description,finalStep){
  if(mode==='end')return;
+ GamesPage.leave('finish');
  if(turnStart)remaining[game.turn()]=timeLeft(game.turn());
+ clearTimeout(delayTimer);delayTimer=0;queuedMove=null;paused=false;
  mode='end';outcome=winner?(winner==='w'?'1-0':'0-1'):'1/2-1/2';why=description;
  turnStart=0;token++;clearTimeout(watchdog);const was=thinking;thinking=false;
  clearChoice();dismiss();cleanDrag();pending=null;view=moves.length;draw(finalStep);snapshot();storeGame();sound('end');
- $('result').dataset.outcome=winner?(winner===human?'win':'loss'):'draw';
- $('resultTitle').textContent=winner?(spectating?playerName(winner)+' برد':winner===human?'شما بردید':'شما باختید'):'بازی مساوی شد';
+ $('result').dataset.outcome=winner?(pair||winner===human?'win':'loss'):'draw';
+ $('resultTitle').textContent=winner?pair?playerName(winner)+' برد':(winner===human?'شما بردید':'شما باختید'):'بازی مساوی شد';
  $('score').textContent=outcome;$('reason').textContent=why;
- all('dialog[open]').forEach(x=>x.close());show('result');
+ all('dialog[open]').forEach(x=>x.close());KingScene.result(true);
  if(was)mkWorker()
 }
 function terminal(step){
- if(game.isCheckmate()){const winner=other(game.turn());finish(winner,spectating?'کیش‌ومات · '+colorFa(winner):winner===human?'کیش‌ومات · شما بردید':'کیش‌ومات · '+playerName(winner)+' برد',step);return true}
+ if(game.isCheckmate()){const winner=other(game.turn());finish(winner,pair?'کیش‌ومات · برد '+colorFa(winner):winner===human?'کیش‌ومات · شما بردید':'کیش‌ومات · '+playerName(winner)+' برد',step);return true}
  const draw=game.isStalemate()?'پات':game.isThreefoldRepetition()?'تکرار سه‌باره':game.isInsufficientMaterial()?'کمبود مهره':game.isDrawByFiftyMoves()?'قانون پنجاه حرکت':'';
  if(draw){finish(null,'تساوی · '+draw,step);return true}return false
 }
 function playMove(uci,cpu=false,byDrag=false){
- if(mode!=='play'||!legalResult(uci))return;
+ if(mode!=='play'||(pair&&!cpu)||!legalResult(uci))return;
  const c=game.turn(),before={...remaining},latest=atEnd();remaining[c]=timeLeft(c);
  if(remaining[c]<=0)return timeout();
  const m=game.move(uci);moves.push({...m,uci,before,afterClock:remaining[c]});if(latest)view=moves.length;
- turnStart=now();clearChoice();dismiss();arrows=[];
+ turnStart=pair?0:now();clearChoice();dismiss();arrows=[];
  if(cpu&&drag&&!drag.mark){
    if(game.get(drag.sq)?.color!==human)cleanDrag();
    else if(selected===drag.sq||ghost)select(drag.sq)
@@ -399,35 +833,36 @@ function playMove(uci,cpu=false,byDrag=false){
  if(terminal(latest?{...m,release:byDrag||null}:null))return;
  sound(game.isCheck()?'check':m.captured?'take':m.isKingsideCastle()||m.isQueensideCastle()?'castle':'move');
  draw(latest?{...m,release:byDrag||null}:null);snapshot();
+ if(pair){scheduleTurn();return}
  if(cpu&&next){
     const u=next.from+next.to+next.promotion;
     if(legalResult(u)){playMove(u);return}
     toast('پیش‌حرکت دیگر مجاز نیست')
  }
- if(spectating)schedule();else think()
+ think()
 }
 function reset(preserve=false){
- clearDuel();
- Studio.reset();
+ stopDuel();
+ KingScene.clear();Studio.reset();
  if(mode!=='setup')$('takeback').checked=false;
  allowUndo=false;
  pauseReplay();rootFen=init.fen();lockedPly=0;reviewInfo=null;gameMinutes=pref.minutes;retries=0;
  cleanDrag();dismiss();arrows=[];pending=null;clearChoice();token++;clearTimeout(watchdog);
  const was=thinking;thinking=false;
  mode='setup';outcome='*';why='';game=new Chess();view=0;moves=[];turnStart=0;
- human=pref.side==='b'?'b':'w';reverse=!pref.duel&&human==='b';
+ human=pref.duel?'-':pref.side==='b'?'b':'w';reverse=human==='b';
  remaining={w:pref.minutes*60000,b:pref.minutes*60000};
  if(!preserve)writeLocal('game',null);
- if(was)mkWorker();else worker?.postMessage({newGame:true});
+ if(was||worker&&workerKey!==lineup().join('/'))mkWorker();else worker?.postMessage({newGame:true});
  controls();draw()
 }
 function start(forceWhite=false,style=pref.style,undoEnabled=$('takeback').checked){
  if(!readied||mode!=='setup'||$('styles').open)return;
  wakeSound();
- human=forceWhite?'w':pref.side==='r'?(crypto.getRandomValues(new Uint8Array(1))[0]%2?'b':'w'):pref.side;
- spectating=!!pref.duel;if(spectating)human='spectator';
- allowUndo=!spectating&&undoEnabled===true;reverse=human==='b';mode='play';gameStyle=style;gameId=crypto.randomUUID?.()||Date.now().toString(36);gameDate=new Date().toLocaleDateString('sv-SE').replaceAll('-','.');
- turnStart=now();sound('start');draw();snapshot();think()
+ pair=pref.duel?{w:pref.w,b:pref.b}:null;
+ human=pair?'-':forceWhite?'w':pref.side==='r'?(crypto.getRandomValues(new Uint8Array(1))[0]%2?'b':'w'):pref.side;
+ allowUndo=!pair&&undoEnabled===true;reverse=human==='b';mode='play';gameStyle=pair?pair.w:style;gameId=crypto.randomUUID?.()||Date.now().toString(36);gameDate=new Date().toLocaleDateString('sv-SE').replaceAll('-','.');
+ turnStart=syncEngines()?0:now();sound('start');draw();snapshot();think()
 }
 function undo(){
  if(!allowUndo||mode!=='play'||!atEnd())return;
@@ -444,14 +879,33 @@ function clearChoice(){selected='';legal=[]}
 function dismiss(){prom=null;$('promotion').hidden=true;$('promotion').innerHTML=''}
 function destinations(sq){
  let b=game;
- if(b.turn()!==human){
+ const speculative=b.turn()!==human;
+ if(speculative){
    let fields=b.fen().split(' ');fields[1]=human;fields[3]='-';
    try{b=new Chess(fields.join(' '),{skipValidation:true})}catch{return []}
  }
- try{return [...new Set(b.moves({square:sq,verbose:true}).map(m=>m.to))]}catch{return []}
+ try{
+   const targets=new Set(b.moves({square:sq,verbose:true}).map(m=>m.to));
+   // A premove can anticipate an enemy double push. Validate both plies,
+   // including slider checks after removing both pawns, then revalidate live.
+   if(speculative&&pref.premoves&&b.get(sq)?.type==='p'&&sq[1]===(human==='w'?'5':'4')){
+     for(const delta of [-1,1]){
+       const file=abc[abc.indexOf(sq[0])+delta];if(!file)continue;
+       const from=file+(human==='w'?'7':'2');
+       if(game.get(from)?.type!=='p')continue;
+       const advance=game.moves({square:from,verbose:true}).find(m=>m.flags.includes('b'));
+       if(!advance)continue;
+       for(const m of new Chess(advance.after).moves({square:sq,verbose:true})){
+         if(m.flags.includes('e'))targets.add(m.to)
+       }
+     }
+   }
+   return [...targets]
+ }catch{return []}
 }
 function select(sq){selected=sq;legal=destinations(sq);marks()}
 function tryMove(from,to,t='',byDrag=false){
+ if(watching())return;
  if(!from||from===to||!atEnd())return;
  const pc=game.get(from);
  if(!pc||pc.color!==human||game.get(to)?.color===human||!destinations(from).includes(to)){clearChoice();marks();return}
@@ -469,7 +923,8 @@ function tryMove(from,to,t='',byDrag=false){
  }
  playMove(from+to+t,false,byDrag)
 }
-function tap(sq){if(spectating||(pref.duel&&mode==='setup'))return;
+function tap(sq){
+ if(watching())return;
  if(!sq||mode==='end'||!atEnd())return;
  if(selected===sq){clearChoice();marks();return}
  if(game.get(sq)?.color===human){select(sq);return}
@@ -501,7 +956,7 @@ board.addEventListener('pointerdown',e=>{
  const pc=game.get(sq),mark=e.button===2;
  if(!mark){arrows=[];drawArrows();pending=null;marks();refreshStatus()}
  board.setPointerCapture(e.pointerId);
- const canMove=!spectating&&!(mode==='setup'&&pref.duel)&&!mark&&atEnd()&&mode!=='end'&&pc?.color===human&&(game.turn()===human||pref.premoves);
+ const canMove=!watching()&&!mark&&atEnd()&&mode!=='end'&&pc?.color===human&&(game.turn()===human||pref.premoves);
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,sq,canMove,pc,mark,to:sq,moved:false,was:selected,touch:e.pointerType!=='mouse'};
  if(drag.touch&&!mark)drag.wait=setTimeout(()=>{
    if(drag&&!drag.moved){drag.mark=true;clearChoice();marks();drawArrows([sq,sq])}
@@ -532,6 +987,7 @@ board.addEventListener('pointerup',e=>{
  if(!drag||drag.id!==e.pointerId)return;
  boardRelease=now();const d=drag,to=fromPoint(e.clientX,e.clientY);cleanDrag();
  if(d.mark){annotate(d.sq,to);return}
+ if(mode==='end'&&!d.moved){KingScene.skip();return}
  if(mode==='setup'&&pref.side!=='w'){toast('برای تعیین رنگ، شروع بازی را بزن');clearChoice();marks();return}
  if(!atEnd()||mode==='end'||(game.turn()!==human&&!pref.premoves))return;
  if(d.moved&&d.canMove&&to&&to!==d.sq)tryMove(d.sq,to,'',{x:e.clientX,y:e.clientY-(d.touch?board.getBoundingClientRect().width/8*.31:0),scale:d.touch?1.26:1});
@@ -554,16 +1010,15 @@ $('promotion').onclick=e=>{
  if(q&&choice)tryMove(q.from,q.to,choice);else{clearChoice();marks()}
 };
 function controls(){
- updateDuel();
  document.documentElement.dataset.board=pref.boardTone;
  for(const elm of all('[name=boardTone]'))elm.checked=elm.value===pref.boardTone;
  document.documentElement.toggleAttribute('data-bright',pref.light);
- document.querySelector('[name="theme-color"]').content=pref.light?'#faf9f7':'#0d1729';
+ document.querySelector('[name="theme-color"]').content=pref.light?'#faf9f7':'#0b1526';
  $('theme').innerHTML=icon(pref.light?'moon':'sun');$('theme').setAttribute('aria-pressed',String(pref.light));
  $('audio').innerHTML=icon(pref.audio?'sound':'mute');$('audio').setAttribute('aria-pressed',String(pref.audio));
- $('runtime').value=pref.mode;$('styleMark').innerHTML=styleGlyph(pref.style);
- $('pickStyle').querySelector('strong').textContent=styles[pref.style][0];
- $('pickStyle').setAttribute('aria-label','شخصیت، '+styles[pref.style][0]+'، تغییر شخصیت');
+ updateDuel();$('runtime').value=pref.mode;$('styleMark').innerHTML=seatIcon(pref.style);
+ $('pickStyle').querySelector('strong').textContent=seatName(pref.style);
+ $('pickStyle').setAttribute('aria-label','سبک بازی، '+seatName(pref.style)+'، تغییر سبک');
  for(const n of ['coord','hints','premoves','autoQ'])$(n).checked=pref[n];
  board.classList.toggle('hidecoord',!pref.coord);
  all('[data-minute]').forEach(x=>x.setAttribute('aria-pressed',String(+x.dataset.minute===pref.minutes)));
@@ -575,26 +1030,20 @@ all('[data-minute]').forEach(x=>x.onclick=()=>{pref.minutes=+x.dataset.minute;sa
 all('[data-side]').forEach(x=>x.onclick=()=>{pref.side=x.dataset.side;savePrefs();reset()});
 for(const k of ['coord','hints','autoQ','premoves'])$(k).onchange=e=>{pref[k]=e.target.checked;if(!pref.premoves)pending=null;savePrefs();controls();marks();refreshStatus()};
 $('runtime').onchange=e=>{if(mode==='play')return;pref.mode=e.target.value;savePrefs();retries=0;mkWorker()};
-bind('engineState',()=>{if(!readied){retries=0;mkWorker()}});
-bind('audio',()=>{pref.audio=!pref.audio;savePrefs();controls();wakeSound();sound()});
+bind('engineState',()=>{if(!readied&&$('start').classList.contains('canRetry')){retries=0;mkWorker()}});
+bind('audio',()=>{pref.audio=!pref.audio;savePrefs();controls();Sfx.destroy();if(pref.audio){wakeSound();sound()}});
 bind('theme',()=>{pref.light=!pref.light;savePrefs();controls()});
-function styleGlyph(id){return face(id)}
-bind('solo',()=>{pref.duel=false;savePrefs();reset()});
-bind('duel',()=>{pref.duel=true;savePrefs();reset()});
-bind('chooseW',()=>showStyles('w'));bind('chooseB',()=>showStyles('b'));
-bind('swapPair',()=>{[pref.w,pref.b]=[pref.b,pref.w];savePrefs();controls();draw()});
-bind('paceGame',()=>{pref.pace=(pref.pace+1)%3;savePrefs();refreshStatus()});
-bind('duelNew',()=>ask('restart'));
-bind('holdGame',()=>{
- if(mode!=='play'||!spectating)return;
- if(!paused){
-  remaining[game.turn()]=timeLeft(game.turn());paused=true;turnStart=0;
-  clearTimeout(delayTimer);delayTimer=0;clearTimeout(watchdog);token++;thinking=false;
- }else{
-  paused=false;view=moves.length;turnStart=now();think()
- }
- draw();snapshot()
-});
+function styleGlyph(id){
+ if(isGM(id))return photo(id);
+ const paths={
+  Brilliant:'M3 9 7 4h10l4 5-9 12L3 9ZM3 9h18M9 9l3-5 3 5-3 12Z',
+  Artist:'M9 14 18 3Q22 1 21 5L11 16ZM10 15C4 11 6 19 3 20Q11 22 11 16Z',
+  Romantic:'M12 2c3 7-5 7-2 12 1-3 5-3 5-7 9 10 0 15-3 15-6 0-11-6-4-14Q7 11 9 9C10 8 12 5 12 2Z',
+  Maestro:'M3 7l5 4 4-7 4 7 5-4-2 10H5ZM6 20h12',
+  Classical:'M5 4h3v3h3V4h2v3h3V4h3v6l-3 2 1 5 2 1v2H5v-2l2-1 1-5-3-2ZM8 12h8M7 17h10'
+ };
+ return '<svg class="icon glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[id]+'"/></svg>'
+}
 const sheet=$('styles'),handle=$('sheetTop');
 // Safari can resize its visual viewport before it re-evaluates vh units.
 let viewFrame;
@@ -609,31 +1058,40 @@ function updateViewport(){
 }
 measureViewport();window.addEventListener('resize',updateViewport);window.addEventListener('pageshow',updateViewport);
 window.addEventListener('orientationchange',updateViewport);window.visualViewport?.addEventListener('resize',updateViewport);
-function showStyles(which='style'){
- choice=which;
- $('stylesHint').textContent=choice==='style'?'حریف خود را برای این بازی انتخاب کنید.':'برای مهره‌های '+colorFa(choice)+' یک بازیکن انتخاب کنید.';
- $('styleTitle').textContent=choice==='style'?'انتخاب شخصیت':'انتخاب بازیکن · '+colorFa(choice);
+function showStyles(tab='engine'){
  measureViewport();
  if(mode!=='setup')return;
- const list=$('styleOptions');list.replaceChildren();
- for(const [id,[fa,desc]] of Object.entries(styles)){
-   
-   const btn=document.createElement('button');btn.dataset.style=id;btn.setAttribute('aria-pressed',String(id===pref[choice]));
-   btn.innerHTML=face(id)+'<div><strong>'+fa+'</strong><small>'+desc+'</small></div><span class="choice">'+(id===pref[choice]?icon('check'):'')+'</span>';
-   btn.onclick=()=>{if(mode!=='setup')return;
-    if(choice!=='style'&&pref[other(choice)]===id)pref[other(choice)]=pref[choice];
-    pref[choice]=id;savePrefs();controls();draw();closeStyles()};
-   list.append(btn)
+ const list=$('styleOptions'),gm=tab==='gm',opening=!sheet.open;
+ $('styleTitle').textContent=chooser==='style'?'انتخاب حریف':'بازیکن '+colorFa(chooser);
+ $('stylesHint').hidden=gm;$('mastersHint').hidden=!gm;
+ for(const id of ['gmTab','styleTab']){
+  const on=gm===(id==='gmTab');
+  $(id).setAttribute('aria-selected',String(on));$(id).tabIndex=on?0:-1
  }
- show('styles');$('styleTitle').focus({preventScroll:true});list.scrollTop=0;sheet.scrollTop=0;
- const current=list.querySelector('[aria-pressed="true"]');
- if(current && current.offsetTop+current.offsetHeight>list.clientHeight+list.offsetTop)current.scrollIntoView({block:'nearest',behavior:'instant'})
+ list.setAttribute('aria-labelledby',gm?'gmTab':'styleTab');
+ list.replaceChildren();
+ if(gm)grandmasters.forEach(masterOption);
+ else{
+ if(chooser!=='style'){
+   const btn=document.createElement('button');
+   btn.innerHTML='<span>'+seatIcon('PYMN')+'<strong>انجین PYMN</strong><bdi>7.1</bdi><i class="choice">'+(pref[chooser]==='PYMN'?icon('check'):'')+'</i></span><small>بازی با هستهٔ ۷٫۱، بدون تقلید از استاد خاص.</small>';
+   inSheet('PYMN',btn)
+ }
+ for(const [id,[fa,desc]] of Object.entries(styles)){
+   const btn=document.createElement('button');btn.dataset.style=id;btn.setAttribute('aria-pressed',String(id===pref[chooser]));
+   btn.innerHTML='<span>'+styleGlyph(id)+'<strong>'+fa+'</strong><span class="power" dir="ltr" role="img" aria-label="قدرت نسبی '+relativePower[id]+' از ۱۰" title="قدرت نسبی '+relativePower[id]+' از ۱۰" ><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 10V8m4 2V5m4 5V2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>'+relativePower[id]+'/۱۰</span><bdi dir="ltr">'+id+'</bdi>'+(id==='Brilliant'?'<em>پیش‌فرض</em>':'')+'<i class="choice">'+(id===pref[chooser]?icon('check'):'')+'</i></span><small>'+desc+'</small>';
+   inSheet(id,btn)
+  }
+ }
+ if(opening){show('styles');$('styleTitle').focus({preventScroll:true})}
+ list.scrollTop=0;sheet.scrollTop=0;
+ if(opening)requestAnimationFrame(()=>{const el=list.querySelector('[aria-pressed=true]');if(el&&el.offsetTop+el.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=el.offsetTop-list.clientHeight/2})
 }
 let swipe;
 function closeStyles(){
  if(!sheet.open)return;
  swipe=null;sheet.style.transform='';sheet.close();
- $(choice==='style'?'pickStyle':'choose'+choice.toUpperCase()).focus({preventScroll:true})
+ $(chooser==='style'?'pickStyle':chooser==='w'?'pickW':'pickB').focus({preventScroll:true})
 }
 handle.addEventListener('pointerdown',e=>{
  if(e.target.closest('button,a')||!e.isPrimary||e.button!==0)return;
@@ -649,12 +1107,14 @@ handle.addEventListener('pointerup',e=>{
 });
 handle.addEventListener('pointercancel',()=>{swipe=null;sheet.style.transform=''});
 sheet.addEventListener('close',()=>{swipe=null;sheet.style.transform=''});
-bind('pickStyle',()=>showStyles());
+bind('pickStyle',()=>loadChoices('style'));wireChoices();setupSignal();
 for(const radio of all('[name=boardTone]'))radio.onchange=()=>{
  if(radio.checked){pref.boardTone=radio.value;controls();savePrefs()}
 };
 bind('settings',()=>show('prefs'));bind('about',()=>show('credits'));
-bind('start',()=>start());bind('again',()=>{const min=gameMinutes,style=gameStyle,undoAgain=allowUndo;$('result').close();reset();gameMinutes=min;gameStyle=style;remaining={w:min*60000,b:min*60000};start(false,style,undoAgain)});
+bind('start',()=>{if($('start').classList.contains('canRetry')){retries=0;mkWorker()}else start()});bind('again',()=>{const min=gameMinutes,style=gameStyle,undoAgain=allowUndo;
+ pref.duel=!!pair;if(pair){pref.w=pair.w;pref.b=pair.b}else if(validStyle(style))pref.style=style;
+ savePrefs();$('result').close();reset();gameMinutes=min;gameStyle=style;remaining={w:min*60000,b:min*60000};start(false,style,undoAgain)});
 bind('flip',()=>{reverse=!reverse;draw();snapshot()});
 bind('undo',undo);
 let fastTap,justTapped;
@@ -670,7 +1130,7 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('click',e=>{
  if(e.isTrusted&&e.detail&&justTapped?.target.contains(e.target)&&now()-justTapped.time<520){e.preventDefault();e.stopImmediatePropagation();justTapped=null}
 },true);bind('rematch',()=>{reset();window.scrollTo(0,0)});
-function ask(s){intent=s;$('question').textContent=s==='resign'?'می‌خواهی این بازی را واگذار کنی؟':'بازی فعلی خاتمه پیدا کند؟';$('accept').textContent=s==='resign'?'تسلیم':'بازی جدید';show('ask')}
+function ask(s){intent=s;if(pair&&s==='restart'){pauseMatch(true);$('question').textContent='مسابقه تا اینجا ذخیره شود و به صفحهٔ انتخاب برگردی؟';$('accept').textContent='ذخیره و خروج';show('ask');return}$('question').textContent=s==='resign'?'می‌خواهی این بازی را واگذار کنی؟':'بازی فعلی خاتمه پیدا کند؟';$('accept').textContent=s==='resign'?'تسلیم':'بازی جدید';show('ask')}
 bind('resign',()=>ask('resign'));bind('restart',()=>ask('restart'));
 bind('accept',()=>{
  $('ask').close();
@@ -681,7 +1141,7 @@ bind('accept',()=>{
 bind('first',()=>goto(0));bind('prev',()=>goto(view-1));bind('next',()=>goto(view+1));bind('end',()=>goto(moves.length));
 $('ribbon').onclick=$('moves').onclick=e=>{const el=e.target.closest('[data-ply]');if(el)goto(+el.dataset.ply)};
 document.addEventListener('keydown',e=>{
- if(document.querySelector('dialog[open]'))return;
+ if(GamesPage.open()||document.querySelector('dialog[open]'))return;
  if(e.target.closest('input,select,textarea'))return;
  if(e.key==='Escape'&&Studio.shown()){Studio.exit();return}
  if(e.key==='Escape'){clearChoice();dismiss();pending=null;arrows=[];draw()}
@@ -696,7 +1156,10 @@ function makePgn(){
  if(reviewInfo)return reviewInfo.source;
  const g=new Chess(rootFen);
  const first=g.moveNumber(),blackFirst=g.turn()==='b';
- g.header('Event','pymn Offline','Site','Local','Date',gameDate||'????.??.??','Round','1','White',engineName('w'),'Black',engineName('b'),'TimeControl',String(gameMinutes*60),'Result',outcome,'PymnCharacter',spectating?pref.w+' vs '+pref.b:gameStyle,'PymnTakeback',allowUndo?'on':'off','PlyCount',String(moves.length),'Termination',outcome==='*'?'unterminated':why.includes('زمان')?'time forfeit':'normal');
+ g.header('Event','pymn Offline','Site','Local','Date',gameDate||'????.??.??','Round','1','White',engineName('w'),'Black',engineName('b'),'TimeControl',String(gameMinutes*60),'Result',outcome,'PymnCharacter',pair?pair.w+' vs '+pair.b:gameStyle,'PymnTakeback',allowUndo?'on':'off','PlyCount',String(moves.length),'Termination',outcome==='*'?'unterminated':why.includes('زمان')?'time forfeit':'normal');
+ if(!pair)g.setHeader('PymnStyle',gameStyle);
+ g.setHeader('WhiteType',human==='w'?'human':'program');g.setHeader('BlackType',human==='b'?'human':'program');
+ if(why.includes('تسلیم'))g.setHeader('PymnEnding','resignation');
  let n=g.pgn().split(/\r?\n/).filter(t=>t.startsWith('[')).join('\n')+'\n\n';
  moves.forEach((m,i)=>{
    const rest=m.afterClock??(moves[i+1]?.before||remaining)[m.color],ms=Math.max(0,Math.floor(rest)),s=Math.floor(ms/1000);
@@ -726,10 +1189,13 @@ bind('savePgn',()=>download(makePgn(),gameId));bind('copyPgn',()=>clip(makePgn()
 // Read both older PGN-only archives and entries carrying saved clock information.
 // No embedded markup, comments or names are evaluated as HTML.
 function safeGames(){return PymnLibrary.list()}
-function addEntry(item){return PymnLibrary.archive(item)}
+function addEntry(item){
+ if(item.id===gameId&&game)try{item.card=GamesPage.describe(rootFen,moves,game)}catch{}
+ return PymnLibrary.archive(item)
+}
 function saveEntry(){
  const left={w:timeLeft('w'),b:timeLeft('b')};
- return addEntry({names:{w:playerName('w'),b:playerName('b')},style:gameStyle,id:gameId,when:Date.now(),side:human,score:outcome,reason:why||'ناتمام',plies:moves.length,minutes:gameMinutes,pgn:makePgn(),left})
+ return addEntry({userSide:pair?'':human,style:pair?'':gameStyle,id:gameId,when:Date.now(),side:pair?'w':human,score:outcome,reason:why||'ناتمام',plies:moves.length,minutes:gameMinutes,pgn:makePgn(),left})
 }
 function moveObjects(g){
  const h=g.history({verbose:true});
@@ -763,14 +1229,18 @@ function parseEntry(entry){
  if(entry.left&&Number.isFinite(entry.left.w)&&Number.isFinite(entry.left.b))Object.assign(left,entry.left);
  const side=entry.side||(/^pymn\b/i.test(tag.White)?'b':'w');
  const score=entry.score||tag.Result||'*';
- const finishNote=({'Won on time':'اتمام زمان','Mate':'کیش‌ومات','Draw by threefold repetition':'تکرار سه‌باره'})[tag.Termination];
+ const finishNote=({'Won on time':'اتمام زمان','time forfeit':'اتمام زمان','resignation':'تسلیم','Mate':'کیش‌ومات','Draw by threefold repetition':'تکرار سه‌باره'})[tag.PymnEnding||tag.Termination];
  const label=entry.reason||(finishNote?formatResult(score)+' · '+finishNote:formatResult(score));
- const style=validStyle(entry.style)?entry.style:validStyle(tag.PymnCharacter)?tag.PymnCharacter:validStyle(tag.PymnStyle)?tag.PymnStyle:pref.style;
+ const style=validStyle(entry.style)?entry.style:validStyle(tag.PymnStyle)?tag.PymnStyle:validStyle(tag.PymnCharacter)?tag.PymnCharacter:'Brilliant';
  const local=original&&[tag.White,tag.Black].includes('Player');
  const names=local?null:{w:tag.White&&tag.White!=='?'?tag.White:'سفید',b:tag.Black&&tag.Black!=='?'?tag.Black:'سیاه'};
  return {source,g,tag,hist,root,min,left,side,score,label,style,names}
 }
-function playerName(c){return reviewInfo?.names?.[c]||(c===human&&!(mode==='setup'&&pref.duel)?'شما':styles[character(c)][0])}
+function playerName(c){
+ if(watching())return dualLabel(seat(c));
+ if(reviewInfo?.names?.[c])return reviewInfo.names[c];
+ return c===human?'شما':isGM(seat(c))?seatName(seat(c)):'pymn'
+}
 function loadEntry(entry,fromImport=false,openStudy=false){
  let parsed;
  try{parsed=parseEntry(entry)}catch{
@@ -785,12 +1255,12 @@ function loadEntry(entry,fromImport=false,openStudy=false){
    const known=fromImport?safeGames().find(x=>x.pgn.trim()===source):null;
    const id=known?.id||entry.id||when.toString(36);
    all('dialog[open]').forEach(x=>x.close());
-   reset(true);
-   mode='end';game=g;rootFen=root;moves=hist;view=moves.length;human=side;reverse=side==='b';
+   GamesPage.leave('game');reset(true);
+       pair=parsePair(tag);mode='end';game=g;rootFen=root;moves=hist;view=moves.length;human=pair?'-':side;reverse=side==='b';
    reviewInfo={source:entry.pgn,names,hasClocks:hist.some(m=>m.afterClock!=null)||(!hist.length&&!!entry.left)};gameId=id;gameDate=tag.Date||'????.??.??';
-   gameMinutes=min;gameStyle=style;remaining=left;outcome=score;why=label;
+       gameMinutes=min;gameStyle=validStyle(style)?style:pref.style;remaining=left;outcome=score;why=label;
    draw();snapshot();window.scrollTo(0,0);
-   if(!PymnLibrary.find(id))addEntry({style,id,when:entry.when||when,side,score,reason:label,plies:hist.length,minutes:min,pgn:entry.pgn,left,names});
+   if(!PymnLibrary.find(id))addEntry({style,importedGame:fromImport,id,when:entry.when||when,side,score,reason:label,plies:hist.length,minutes:min,pgn:entry.pgn,left,names});
    Studio.attach(openStudy)
  };
  if(mode==='play'){
@@ -800,30 +1270,7 @@ function loadEntry(entry,fromImport=false,openStudy=false){
  }else apply();
  return true
 }
-function showLibrary(){
- pauseReplay();
- const list=safeGames(),box=$('archiveList');box.replaceChildren();stagedLoad=null;
- $('loadError').hidden=true;$('pgnBox').hidden=true;$('pastePgn').value='';$('gamePick').hidden=true;
- importedGames=[];
- if(!list.length){const p=document.createElement('p');p.className='emptyShelf';p.textContent='بازی‌های ذخیره‌شده اینجا نمایش داده می‌شوند.';box.append(p)}
- for(const g of list){
-  const card=document.createElement('article');
-  card.innerHTML='<button class="openGame"><span class="gameMini">'+icon('board')+'</span><span class="gameData"><strong></strong><small></small></span><bdi dir="ltr"></bdi>'+icon('prev')+'</button><div class="exports"><button>'+icon('down')+'دانلود PGN</button><button>'+icon('copy')+'کپی PGN</button><button class="readGame">باز کردن</button></div>';
-  const when=Number.isFinite(g.when)?new Date(g.when).toLocaleString('fa-IR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-  card.querySelector('strong').textContent=g.names?g.names.w+' – '+g.names.b:g.reason||formatResult(g.score);
-  card.querySelector('bdi').textContent=g.score==='*'?'…':g.score==='1/2-1/2'?'½–½':g.score;
-  card.querySelector('small').textContent=[when,g.side==='spectator'?'مسابقهٔ تماشایی':validStyle(g.style)?styles[g.style][0]:'بایگانی',g.minutes+' دقیقه',g.side==='spectator'?'':colorFa(g.side),Math.ceil(g.plies/2)+' حرکت'].filter(Boolean).join(' · ');
-  const [toggle,a,b,open]=card.querySelectorAll('button');
-  toggle.onclick=open.onclick=()=>loadEntry(g);
-  if(g.report?.count){
-    const report=document.createElement('button');report.className='savedReport';
-    report.innerHTML=icon('analyse')+(g.report.complete?'نمایش آنالیز':'ادامهٔ آنالیز')+'<small dir="ltr">'+Number(g.report.count)+' / '+Number(g.report.total)+'</small>';
-    report.onclick=()=>loadEntry(g,false,true);card.append(report)
-  }
-  a.onclick=()=>download(g.pgn,g.id);b.onclick=()=>clip(g.pgn,b);box.append(card)
- }
- show('library');$('library').scrollTop=0;box.scrollTop=0
-}
+function showLibrary(){GamesPage.enter()}
 let importedGames=[],stagedLoad=null;
 function handleSource(s){
  $('loadError').hidden=true;$('gamePick').hidden=true;
@@ -836,16 +1283,16 @@ function handleSource(s){
   const label=k=>s.match(new RegExp('^\\['+k+'\\s+"([^"]*)"', 'm'))?.[1]||'?';
   select.append(new Option((i+1)+'. '+label('White')+' – '+label('Black')+'  '+label('Result'),String(i)))
  });
- $('gamePick').hidden=false;$('pgnBox').hidden=true;
+ $('gamePick').hidden=false;$('pgnBox').hidden=true;$('showPaste').setAttribute('aria-expanded','false');
 }
 bind('archive',showLibrary);
 bind('pickPgn',()=>$('filePgn').click());
-bind('showPaste',()=>{$('pgnBox').hidden=!$('pgnBox').hidden;$('gamePick').hidden=true;$('loadError').hidden=true;if(!$('pgnBox').hidden)$('pastePgn').focus()});
+bind('showPaste',()=>{$('pgnBox').hidden=!$('pgnBox').hidden;$('showPaste').setAttribute('aria-expanded',String(!$('pgnBox').hidden));$('gamePick').hidden=true;$('loadError').hidden=true;if(!$('pgnBox').hidden)$('pastePgn').focus()});
 bind('parsePgn',()=>handleSource($('pastePgn').value));
 bind('loadChosen',()=>loadEntry({pgn:importedGames[+$('pgnIndex').value]},true));
 $('filePgn').onchange=async e=>{
  const f=e.target.files?.[0];e.target.value='';if(!f)return;
- try{if(f.size>5000000)throw Error('size');const text=await f.text();if($('library').open)handleSource(text)}
+ try{if(f.size>5000000)throw Error('size');const text=await f.text();if(GamesPage.open())handleSource(text)}
  catch{$('loadError').hidden=false;$('loadError').textContent='فایل قابل خواندن نیست یا از ۵ مگابایت بزرگ‌تر است.'}
 };
 function pauseReplay(){
@@ -900,7 +1347,7 @@ bind('branch',()=>{
  pauseReplay();if(mode!=='end'||visible().isGameOver())return;
  const times=clockAtView(),ok=times.w>0&&times.b>0&&(!reviewInfo||reviewInfo.hasClocks);
  $('branchClock').checked=ok&&outcome==='*';$('branchClock').disabled=!ok;
- $('branchColor').value=spectating?'w':human;
+ $('branchColor').value=pair?visible().turn():human;
  $('branchTime').value=String(gameMinutes);
  $('branchTime').disabled=$('branchClock').checked;
  $('pastTime').textContent=ok?'ساعت قبلی  '+clockText(times.w)+' / '+clockText(times.b):'زمان قبلی در دسترس نیست';
@@ -918,13 +1365,15 @@ bind('branchStart',()=>{
  for(const m of moves.slice(0,view))copy.move(m.uci);
  if(copy.isGameOver())return;
  Studio.reset();$('branchDialog').close();cleanDrag();clearChoice();dismiss();arrows=[];pending=null;
- if(spectating)gameStyle=pref[other(color)];
- clearDuel();allowUndo=$('branchUndo').checked;game=copy;moves=moves.slice(0,view);lockedPly=view;human=color;reverse=human==='b';
+ if(pair){
+    const rival=pair[other(color)];gameStyle=isSeat(rival)?rival:pref.style
+  }
+  stopDuel();allowUndo=$('branchUndo').checked;game=copy;moves=moves.slice(0,view);lockedPly=view;human=color;reverse=human==='b';
  if(!keep)gameMinutes=minutes;
  remaining=keep?previous:{w:gameMinutes*60000,b:gameMinutes*60000};
  gameId=crypto.randomUUID?.()||Date.now().toString(36);gameDate=new Date().toLocaleDateString('sv-SE').replaceAll('-','.');
  reviewInfo=null;outcome='*';why='';token++;worker.postMessage({newGame:true});
- mode='play';turnStart=now();draw();snapshot();sound('start');think()
+ mode='play';turnStart=syncEngines()?0:now();draw();snapshot();sound('start');think()
 });
 bind('newResult',()=>{$('result').close();reset();window.scrollTo(0,0)});
 
@@ -937,7 +1386,12 @@ bind('install',async()=>{
  $('installText').textContent=location.protocol==='file:'?'برای نصب روی این رایانه، فایل start-pymn.cmd را از پوشهٔ برنامه اجرا کن و سپس نصب را از مرورگر انتخاب کن. برای نصب روی موبایل به نشانی HTTPS برنامه نیاز است.':/iphone|ipad|ipod/i.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1?'در سافاری روی «اشتراک‌گذاری» بزن و Add to Home Screen را انتخاب کن.':'از منوی مرورگر «نصب برنامه» یا Add to Home Screen را انتخاب کن. برای نصب، نشانی برنامه باید HTTPS یا localhost باشد.';
  show('installHelp')
 });
-if('serviceWorker'in navigator&&location.protocol!=='file:'&&window.isSecureContext){
+let swStarted=false;
+async function enableOffline(){
+ if(swStarted||!('serviceWorker'in navigator)||location.protocol==='file:'||!window.isSecureContext)return;
+ swStarted=true;
+ await PymnLoader.settle();
+
  navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{document.body.dataset.offline='ready'}).catch(()=>toast('ذخیرهٔ آفلاین انجام نشد'))
 }
 function restore(){
@@ -949,14 +1403,14 @@ function restore(){
  try{
    allowUndo=state.allowUndo===true;rootFen=state.rootFen||init.fen();lockedPly=state.lockedPly||0;game=new Chess(rootFen);moves=[];
    for(let i=0;i<state.moves.length;i++){const uci=state.moves[i];const m=game.move(uci);moves.push({...m,uci,before:state.times[i],afterClock:state.clocks?state.clocks[i]:(state.times[i+1]||state.left)[m.color]})}
-   spectating=!!state.spectating&&validStyle(state.duelWhite)&&validStyle(state.duelBlack)&&state.duelWhite!==state.duelBlack;
-   if(spectating){pref.w=state.duelWhite;pref.b=state.duelBlack;pref.duel=true;paused=state.mode==='play'}
-   human=state.human;view=moves.length;outcome=state.outcome;why=state.why;mode=state.mode;
+   pair=usePair(state.pair)?state.pair:null;sourceInfo=state.sourceInfo||null;
+   paused=!!pair&&state.mode==='play';if(pair)allowUndo=false;
+   human=pair?'-':state.human;view=moves.length;outcome=state.outcome;why=state.why;mode=state.mode;
    remaining=state.left;reverse=state.reverse;gameDate=state.date;gameId=state.gameId||String(state.when);gameStyle=validStyle(state.gameStyle)?state.gameStyle:pref.style;
    if([1,3,5,10].includes(state.minutes))gameMinutes=state.minutes;
    if(mode==='play'&&!paused){remaining[game.turn()]=Math.max(0,remaining[game.turn()]-Math.max(0,Date.now()-state.when));turnStart=now()}
    controls();draw();return true
- }catch{return false}
+ }catch{stopDuel();return false}
 }
 async function boot(){
  Studio.init();
@@ -966,7 +1420,7 @@ async function boot(){
  if(!restore())reset();
  else if(mode==='end'&&!reviewInfo)Studio.attach();
  $('bootCover').remove();$('layout').inert=false;document.querySelector('header').inert=false;
- mkWorker();setInterval(tick,67)
+ GamesPage.bindPage();mkWorker();setInterval(tick,67)
 }
 $('layout').inert=true;document.querySelector('header').inert=true;
 boot().catch(()=>{$('bootCover')?.remove();$('layout').inert=false;document.querySelector('header').inert=false;reset(true);mkWorker();setInterval(tick,67);toast('بازی بازیابی نشد. نسخهٔ ذخیره‌شده را از بایگانی باز کن.')});

@@ -1,10 +1,10 @@
-/* PYMN 7.1 | Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. No use or copying without prior written authorization. See LICENSES.txt. */
 // developed by peymaan abedinpour peymaanabedinpour.ir
+// Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. Proprietary PYMN code.
 // The games store holds original PGNs. Reports can be changed or resumed
 // independently, without rewriting a PGN or changing its date.
 const PymnLibrary=(()=>{
   const games=new Map(),memoryReviews=new Map(),initial={};
-  const dbName='pymn71-library',suffix='pymn71.';
+  const dbName='pymn-library',suffix='pymn6.';
   let db=null,loaded=false,warning='',inFlight=0;
   function read(k){try{return JSON.parse(localStorage.getItem(suffix+k))}catch{return null}}
   function backup(k,v){
@@ -100,6 +100,17 @@ const PymnLibrary=(()=>{
       finish(tx).catch(fallback);return true
     }catch{return fallback()}
   }
+  // Enrich older games lazily. Never replace the report or a newer PGN.
+  function preview(g,card){
+    if(games.get(g.id)?.pgn!==g.pgn)return;
+    games.get(g.id).card=card;
+    if(!db)return;
+    try{
+      const tx=db.transaction('games','readwrite'),store=tx.objectStore('games'),one=store.get(g.id);
+      one.onsuccess=()=>{const current=one.result;if(current?.pgn===g.pgn)store.put({...current,card})};
+      finish(tx).catch(()=>{})
+    }catch{}
+  }
   async function load(id){
     if(memoryReviews.has(id))return memoryReviews.get(id);
     if(db)try{return await request(db.transaction('reviews').objectStore('reviews').get(id))}catch{}
@@ -122,5 +133,5 @@ const PymnLibrary=(()=>{
     if(!db&&backup('review.'+r.id,encoded)){archive(record);return true}
     return false
   }
-  return {open,state,list,archive,load,report,find:id=>games.get(id),get ready(){return loaded},get persistent(){return !!db},initial}
+  return {open,state,list,archive,load,report,preview,find:id=>games.get(id),get ready(){return loaded},get persistent(){return !!db},initial}
 })();

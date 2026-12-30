@@ -1,0 +1,118 @@
+/* developed by peymaan abedinpour peymaanabedinpour.ir */
+/* PYMN 7.2 | Copyright © 2026 Peymaan Abedinpour. All rights reserved. */
+.modeTabs,#types,.watchTools>div{display:flex;align-items:center;gap:4px;border-radius:13px;padding:4px;background:color-mix(in srgb,var(--bg) 88%,var(--surface));border:1px solid color-mix(in srgb,var(--stroke-ui) 70%,transparent)}
+.modeTabs{margin-bottom:11px}
+.modeTabs button,#types button,.watchTools>div button{flex:1;display:flex;align-items:center;justify-content:center;white-space:nowrap;background:none;min-width:0;gap:7px;font-weight:700;color:var(--muted);font-size:15px;min-height:40px;padding:2px;border-radius:9px;transition:background .18s,color .18s}
+.modeTabs .icon,#types .icon{width:19px;height:19px}
+.modeTabs button[aria-pressed=true],#types button[aria-selected=true],.watchTools button[aria-pressed=true]{color:var(--textorange);background:var(--chosen);box-shadow:0 0 0 1px color-mix(in srgb,var(--orange) 34%,transparent) inset}
+#types{margin:9px 0}
+#styleOptions button.masterOption{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;position:relative;padding:12px;min-height:92px}
+#styleOptions button.masterOption>.portraitInfo{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;margin:0}
+#styleOptions .masterName{display:flex;align-items:center;gap:7px}
+#styleOptions .masterName strong{font-size:16px;font-weight:800}
+#styleOptions .masterName em{font-size:11px;white-space:nowrap;padding:1px 7px}
+#styleOptions button.masterOption small{margin:0;font-size:13px;line-height:1.65;color:var(--faint)}
+#styleOptions button.masterOption bdi{font-size:11.5px;letter-spacing:.3px;line-height:1.3}
+#styleOptions button.already{opacity:.58}
+#styleOptions button.already .choice{border:0;font-size:11px}
+#styleOptions button[aria-pressed=true] .face{outline:2px solid var(--orange);outline-offset:2px}
+.face{box-sizing:border-box;display:block;flex-shrink:0;aspect-ratio:1;border-radius:50%;overflow:hidden;width:52px;height:52px}
+i.face{background:#8297aa url(assets/masters.png) var(--px) var(--py)/300% 200% no-repeat;box-shadow:inset 0 0 0 1px #ffffff38,0 2px 4px #0002}
+.face0,.face3{--px:0%}.face1,.face4{--px:50%}.face2,.face5{--px:100%}.face0,.face1,.face2{--py:0%}.face3,.face4,.face5{--py:100%}
+.styleChip .face{width:18px;height:18px}
+.duelChip .face+.face{margin-inline-start:-7px}
+#styleMark .face,.pairPick .face{width:36px;height:36px}
+:is(#above,#below) .avatar .face{width:100%;height:100%}
+:is(#above,#below) .avatar:has(.face){background:transparent;overflow:visible;border:none}
+:is(#above,#below) .avatar:has(.face)::after{display:none}
+#setup.watching :is(.undoToggle,.sides,#sideTitle,#pickStyle){display:none!important}
+#setup.watching .startRow{grid-template-columns:1fr}
+#setup.watching #start{grid-column:1/-1;width:100%}
+#setup.watching .timeGroup{display:block}
+#setup.watching .times{display:grid;grid-template-columns:repeat(4,1fr)}
+#setup.watching .timeTop:has(.fieldtitle[hidden]){display:none}
+#pairPick:not([hidden]){display:grid;align-items:stretch;grid-template-columns:1fr 36px 1fr;gap:5px;margin-top:8px}
+#pairPick button{min-width:0;padding:8px 4px;border-radius:12px;gap:7px;display:flex;align-items:center;justify-content:center;background:var(--raised);border:1px solid var(--stroke-ui)}
+#pairPick #exchange{padding:0;background:none;border:0;color:var(--textorange)}
+#pairPick #exchange:active{transform:rotate(180deg);transition:transform .24s}
+#pairPick button:hover{border-color:var(--orange)}
+#pairPick span{min-width:0;text-align:start}
+#pairPick strong{font-size:14px;white-space:nowrap;display:block;text-overflow:ellipsis;overflow:hidden}
+#pairPick small{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px}
+.colorDot{width:10px;height:10px;border-radius:50%;border:1px solid #738098;background:white}
+.colorDot.b{background:#111a29}
+#watchBar:not([hidden]){display:block;margin:2px 0 9px}
+.watchInfo,.watchTools,.netFoot,.netLine{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.watchInfo{font-size:13px;color:var(--faint);padding:0 2px 8px}
+#onAir{background:#23bc8c1e;color:#38d9af;border-radius:7px;padding:2px 9px;font-weight:bold;white-space:nowrap}
+[data-bright] #onAir{color:#00664c}
+.isPaused #onAir{background:var(--raised);color:var(--faint)}
+#pauseMatch{background:var(--orange);color:#10151d;font-weight:800;font-size:15px;min-height:45px;display:flex;gap:6px;align-items:center;justify-content:center;flex:1;min-width:78px;border-radius:10px}
+.watchTools>div{flex:2;min-width:0}
+.watchTools>div button{font-size:14px;min-height:36px}
+#match.watchLive .matchButtons button{flex:1}
+#match.watchLive #restart{font-size:14px}
+#signal{display:flex;direction:ltr;align-items:flex-end;justify-content:center;gap:2px;padding:0 1px 14px;height:44px;min-width:0;width:40px;background:none;position:relative;--led:#29c99d}
+#signal i{border-radius:2px;width:3px;background:color-mix(in srgb,var(--muted) 35%,transparent)}
+#signal i:nth-child(1){height:5px}#signal i:nth-child(2){height:9px}#signal i:nth-child(3){height:13px}#signal i:nth-child(4){height:17px}
+#signal[data-bars="4"] i,#signal[data-bars="3"] i:nth-child(-n+3),#signal[data-bars="2"] i:nth-child(-n+2),#signal[data-bars="1"] i:first-child{background:var(--led)}
+#signal[data-bars="2"]{--led:#f8ac37}#signal[data-bars="1"]{--led:#f36168}
+#signal:is([data-state=offline],[data-state=weak])::after{content:"";width:23px;height:2px;transform:rotate(-46deg);background:#ff6069;position:absolute;top:20px;box-shadow:0 1px var(--header)}
+#signal[data-state=checking]{animation:signalPulse .65s ease-in-out infinite alternate}
+@keyframes signalPulse{to{opacity:.36}}
+#connection{max-width:min(398px,94vw)}
+.netLine{background:var(--raised);border-radius:12px;padding:14px;margin-bottom:12px}
+#netPing{font-weight:800;color:var(--textorange)}
+.netFoot{color:var(--faint);font-size:14px;border-top:1px solid var(--stroke-ui);padding-top:14px}
+.netFoot button{font:inherit;padding:9px 13px;color:var(--textorange);background:var(--chosen);border-radius:10px}
+@media(max-width:600px){
+ body .topbar nav{max-width:322px}
+ body .topbar nav #signal{flex:1 1 0;width:auto;max-width:44px}
+ body .topbar .wordmark .typeLogo{width:clamp(62px,calc(100vw - 318px),95px)}
+ #setup .modeTabs{margin-bottom:7px;padding:3px}
+ #setup .modeTabs button{font-size:14px;min-height:35px}
+ #setup .timeTop{min-height:0}
+ #setup .timeGroup{margin-bottom:6px}
+ #setup .fieldtitle#sideTitle{display:none}
+ #setup .times{margin-bottom:0}
+ #setup .startRow{margin-top:7px}
+ #pairPick strong{font-size:13px}
+ #pairPick button{padding:5px 3px;gap:5px}
+}
+@media(max-width:374px){
+ body .topbar .wordmark img{display:none}
+ #pairPick{gap:3px;grid-template-columns:1fr 30px 1fr}
+ #pairPick .face,#styleMark .face{width:29px;height:29px}
+ #pairPick strong{font-size:12.5px}
+ #styleOptions button.masterOption{column-gap:8px;padding:10px 8px}
+ #styleOptions .masterOption .face{width:41px;height:41px}
+ #styleOptions .masterName strong{font-size:14px}
+ #styleOptions .masterName em{font-size:10px;padding:1px 4px}
+ .modeTabs button,#types button{font-size:13px;gap:5px}
+}
+@media(max-height:490px) and (orientation:landscape){
+ #mastersHint{display:none}
+ #types{margin:4px 0}
+ #types button{min-height:33px}
+}
+@media(prefers-reduced-motion:reduce){#signal{animation:none}}
+
+
+#match.watchLive #restart{margin:0;min-height:44px;font-size:15px;color:var(--faint);background:var(--raised);width:auto}
+#match.watchLive #restart svg{transform:rotate(45deg)}
+#styleOptions button.masterOption{margin-bottom:6px;padding-block:7px;min-height:89px}
+#styleOptions .masterOption .masterName strong{line-height:1.4}
+#styleOptions .masterOption .masterName em{line-height:1.6}
+#styleOptions button.masterOption .portraitInfo{gap:2px}
+#styleOptions button.masterOption small{line-height:1.48}
+#styleOptions button.masterOption bdi{line-height:1.15}
+#styleOptions .masterOption:last-child{margin-bottom:0}
+@media(max-width:600px){
+ #styles:has(#gmTab[aria-selected=true]) #sheetTop{padding-bottom:8px}
+ #styles:has(#gmTab[aria-selected=true]) #types{margin-block:5px}
+}
+@media(max-width:346px){.modeTabs button .icon{width:16px;height:16px}.modeTabs button{gap:4px}}
+@media(min-width:601px){
+ #styleOptions button.masterOption{min-height:90px}
+ #styleOptions .masterOption .face{width:56px;height:56px}
+}

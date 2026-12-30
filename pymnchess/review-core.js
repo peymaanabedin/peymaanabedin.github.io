@@ -1,5 +1,5 @@
-/* PYMN 7.1 | Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. No use or copying without prior written authorization. See LICENSES.txt. */
 // developed by peymaan abedinpour peymaanabedinpour.ir
+// Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. Proprietary PYMN code.
 // All scores used for grading are from the mover's point of view.
 // Stored chart values are always from White's point of view.
 const PymnReview=(()=>{

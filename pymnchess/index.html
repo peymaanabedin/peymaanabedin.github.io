@@ -1,0 +1,271 @@
+<!doctype html>
+<!-- developed by peymaan abedinpour peymaanabedinpour.ir -->
+<!-- Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. Proprietary PYMN code. -->
+
+<html lang="fa" dir="rtl" data-board="olive">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1526"><meta name="description" content="شطرنج آفلاین با موتور مستقل pymn">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="PYMN">
+<title>PYMN | بازی و آنالیز شطرنج</title>
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="assets/rook-192.png"><link rel="apple-touch-icon" href="assets/rook-180.png">
+
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="palettes.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="library.css"><link rel="stylesheet" href="arena.css">
+</head>
+<body><div id="bootCover" role="status"><img src="assets/rook-180.png" alt="PYMN" width="48" height="48"><span class="coverLoad">در حال آماده‌سازی بازی…</span></div>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-return-clock" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.6 7.4M3 5v6h5m4-4v5l3.5 2"/></symbol>
+<symbol id="i-chart-bars" viewBox="0 0 24 24"><path d="M4 20v-6h3v6zm6.5 0V4h3v16zm6.5 0V9h3v11z"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><path d="M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1ZM9 9h6v6H9ZM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/></symbol>
+<symbol id="i-any" viewBox="0 0 24 24"><path d="M3 3h7v7H3Zm11 0h7v7h-7ZM3 14h7v7H3Zm11 0h7v7h-7Z"/></symbol>
+<symbol id="i-bullet" viewBox="0 0 24 24"><path d="M3 18h3m-4-4h4m-3-4h5m0 4 8-8q3-3 6-2-0 4-3 7l-6 6Zm2-2 5 3M7 17l3 3"/></symbol>
+<symbol id="i-blitz" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7Z"/></symbol>
+<symbol id="i-rapid" viewBox="0 0 24 24"><path d="M20 13a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM10 2h4m-2 0v3m0 4v4l3 2M18 7l2-2"/></symbol>
+<symbol id="i-other" viewBox="0 0 24 24"><path d="M4 12h.1M12 12h.1M20 12h.1M3 12a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm8 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0Zm8 0a1 1 0 1 0 2 0 1 1 0 0 0-2 0Z"/></symbol>
+<symbol id="i-win" viewBox="0 0 24 24"><path d="M5 17 18 4M7 4h11v11"/></symbol>
+<symbol id="i-draw" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></symbol>
+<symbol id="i-loss" viewBox="0 0 24 24"><path d="M5 6l13 13M7 19h11V8"/></symbol>
+<symbol id="i-openbook" viewBox="0 0 24 24"><path d="M12 6C9 4 6 3.8 2 4.6V19c4-.8 7-.6 10 1 3-1.6 6-1.8 10-1V4.6C18 3.8 15 4 12 6v14"/></symbol>
+<symbol id="i-return" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-tour" viewBox="0 0 24 24"><path d="M6 4.5 19 12 6 19.5Z" stroke-linejoin="round" fill="currentColor"/></symbol>
+<symbol id="i-rewind" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 1.6 7M4 4v6h6"/><path d="m11 9 4.5 3-4.5 3Z" fill="currentColor"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
+<symbol id="i-saved" viewBox="0 0 24 24"><path d="M8.5 18.5H7a5 5 0 0 1-.6-9.96A6.5 6.5 0 0 1 19 9.6a4.5 4.5 0 0 1-1.1 8.9h-1.4"/><path d="m9 15.3 2.5 2.5 5.2-5.2"/></symbol>
+<symbol id="i-line" viewBox="0 0 24 24"><path d="M4 18c0-6 9-2 9-8V5m-4 4 4-4 4 4M4 18h15"/></symbol>
+<symbol id="i-review-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></symbol>
+<g id="base" stroke="var(--stroke)" fill="var(--fill)" stroke-width="2.4" stroke-linejoin="round">
+<path d="M15 48 Q13 49 12 54 L10 56 V58 H54 V56 L52 54 Q51 49 49 48Z"/>
+<path d="M14 54 H50" fill="none" stroke="var(--detail)" stroke-width="1.8"/>
+</g>
+<symbol id="p" viewBox="0 0 64 64">
+<g transform="translate(4 5) scale(.875)" stroke="var(--stroke)" fill="var(--fill)" stroke-width="2.6" stroke-linejoin="round">
+<path d="M17 49 Q25 40 25 32 L20 30 Q18 28 24 24 A11 11 0 1 1 40 24 Q46 28 44 30 L39 32 Q39 40 47 49Z"/>
+<path d="M24 31H40" fill="none" stroke="var(--detail)" stroke-width="2"/><use href="#base"/></g>
+</symbol>
+<symbol id="r" viewBox="0 0 64 64">
+<path d="M12 9H21V16H27V9H37V16H43V9H52V24L45 30L46 43L50 49H14L18 43L19 30L12 24Z" stroke="var(--stroke)" fill="var(--fill)" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M13 24H51M19 30H45M18 43H46" stroke="var(--detail)" stroke-width="2"/><use href="#base"/>
+</symbol>
+<symbol id="n" viewBox="0 0 64 64">
+<path d="M17 49 C18 39 36 39 32 26 L24 33 L14 37 L8 32 L12 23 L22 14 L20 6 L30 11 C44 10 54 24 51 49Z" stroke="var(--stroke)" stroke-width="2.6" stroke-linejoin="round" fill="var(--fill)"/>
+<path d="M31 15 C43 20 46 32 46 44 M11 31L14 30 M21 22L25 20" fill="none" stroke="var(--detail)" stroke-width="2.6" stroke-linecap="round"/><use href="#base"/>
+</symbol>
+<symbol id="b" viewBox="0 0 64 64">
+<g stroke="var(--stroke)" fill="var(--fill)" stroke-width="2.4" stroke-linejoin="round"><circle cx="32" cy="8" r="4"/>
+<path d="M15 49L23 40V36C11 28 22 17 32 11C42 17 53 28 41 36V40L49 49Z"/></g>
+<path d="M39 17L30 28M22 35H42M22 40H42" fill="none" stroke="var(--detail)" stroke-width="2.5" stroke-linecap="round"/><use href="#base"/>
+</symbol>
+<symbol id="q" viewBox="0 0 64 64">
+<g stroke="var(--stroke)" fill="var(--fill)" stroke-width="2.3" stroke-linejoin="round">
+<path d="M8 20L19 30L18 12L27 27L32 8L37 27L46 12L45 30L56 20L48 39L45 44L49 49H15L19 44L16 39Z"/>
+<circle cx="8" cy="18" r="3.5"/><circle cx="18" cy="11" r="3.5"/><circle cx="32" cy="7" r="3.5"/><circle cx="46" cy="11" r="3.5"/><circle cx="56" cy="18" r="3.5"/></g>
+<path d="M16 38Q32 31 48 38M19 43 Q32 39 45 43" fill="none" stroke="var(--detail)" stroke-width="2.3"/><use href="#base"/>
+</symbol>
+<symbol id="k" viewBox="0 0 64 64">
+<path d="M32 5V18M25 10H39" stroke="var(--stroke)" stroke-width="4" stroke-linecap="round"/>
+<path d="M15 49L18 41C2 23 14 14 26 23Q32 9 38 23C50 14 62 23 46 41L49 49Z" fill="var(--fill)" stroke="var(--stroke)" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M26 23L32 34L38 23 M16 38Q32 33 48 38 M19 43Q32 39 45 43" stroke="var(--detail)" stroke-width="2.3" fill="none"/><use href="#base"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="i-sound"><path d="M11 5 6 9H3v6h3l5 4z M15 9q3 3 0 6 M18 5q7 7 0 14"/></symbol><symbol viewBox="0 0 24 24" id="i-mute"><path d="M11 5 6 9H3v6h3l5 4z M16 9l6 6m-6 0 6-6"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol><symbol viewBox="0 0 24 24" id="i-play"><path d="M6 4v16l13-8z"/></symbol><symbol viewBox="0 0 24 24" id="i-info"><path d="M12 11v6m0-10v.4 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0"/></symbol><symbol viewBox="0 0 24 24" id="i-about"><path d="M4 5h16v14H4z M9 9l-3 3 3 3m6-6 3 3-3 3"/></symbol><symbol viewBox="0 0 24 24" id="i-down"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol><symbol viewBox="0 0 24 24" id="i-install"><path d="M4 13v5q0 2 2 2h12q2 0 2-2v-5M12 3v12m-5-5 5 5 5-5"/></symbol><symbol viewBox="0 0 24 24" id="i-user"><path d="M8 8a4 4 0 1 1 8 0 4 4 0 1 1-8 0 M4 21q0-7 8-7t8 7"/></symbol><symbol viewBox="0 0 24 24" id="i-swap"><path d="M4 10V7q0-2 2-2h13m-4-4 4 4-4 4M20 14v3q0 2-2 2H5m4-4-4 4 4 4"/></symbol><symbol viewBox="0 0 24 24" id="i-moon"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10"/></symbol><symbol viewBox="0 0 24 24" id="i-sun"><path d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/></symbol><symbol viewBox="0 0 24 24" id="i-close"><path d="m6 6 12 12M6 18 18 6"/></symbol><symbol viewBox="0 0 24 24" id="i-clock"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2"/></symbol><symbol viewBox="0 0 24 24" id="i-first"><path d="M5 5v14m13-14-8 7 8 7"/></symbol><symbol viewBox="0 0 24 24" id="i-prev"><path d="M15 5l-8 7 8 7"/></symbol><symbol viewBox="0 0 24 24" id="i-next"><path d="M9 5l8 7-8 7"/></symbol><symbol viewBox="0 0 24 24" id="i-end"><path d="M19 5v14M6 5l8 7-8 7"/></symbol><symbol viewBox="0 0 24 24" id="i-back"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 6t-7 5"/></symbol><symbol viewBox="0 0 24 24" id="i-flag"><path d="M5 22V4c6-6 8 5 15 0v11c-8 5-9-6-15 0"/></symbol><symbol viewBox="0 0 24 24" id="i-list"><path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/></symbol><symbol viewBox="0 0 24 24" id="i-add"><path d="M5 12h14M12 5v14"/></symbol><symbol viewBox="0 0 24 24" id="i-check"><path d="M4 13l5 5L20 6"/></symbol><symbol viewBox="0 0 24 24" id="i-shuffle"><path d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 3-2m6-8q1-2 3-2h3m-3-3 3 3-3 3"/></symbol><symbol viewBox="0 0 24 24" id="i-gear"><path d="M5 7h14M5 17h14M9 4v6m6 4v6"/></symbol><symbol viewBox="0 0 24 24" id="i-board"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></symbol><symbol viewBox="0 0 24 24" id="i-copy"><path d="M9 9h12v12H9zM5 16H3V3h13v2"/></symbol><symbol id="i-analyse" viewBox="0 0 24 24"><path d="M3 19.5V4M3 19.5h18M6.5 14l4.5-5 3.3 2.8L21 4.5M16.5 4.5H21V9"/></symbol></defs>
+</svg>
+
+<header><div class="topbar"><div class="wordmark" dir="ltr"><img src="assets/rook.png" alt="" width="34" height="34"><svg xmlns="http://www.w3.org/2000/svg" viewBox="251 402 1034 226" role="img" aria-label="PYMN" class="typeLogo">
+ <g fill="currentColor">
+  <path fill-rule="evenodd" d="M255 414Q255 406 263 406H399C444 406 472 434 472 478V484C472 528 444 556 399 556H310V620Q310 623 307 623H258Q255 623 255 620ZM310 455V506.5H399C412 506.5 419.5 499.5 419.5 486V476C419.5 463 412 455 399 455Z"/>
+  <path d="M487 406H535Q539.5 406 542 409.7L603 488.5L664 409.7Q666.5 406 671 406H719Q726 406 722 412.5L633 531Q631 534 631 539V580Q631 601.5 650.5 616.5Q655 623 647.5 623H558.5Q551 623 555.5 616.5Q575 601.5 575 580V539Q575 534 573 531L484 412.5Q480 406 487 406Z"/>
+  <circle cx="603" cy="431.5" r="25" fill="#ff7028"/>
+  <path d="M753.5 414Q753.5 406 761.5 406H798Q803 406 806.5 410L886.5 500.5L966.5 410Q970 406 975 406H1012Q1020 406 1020 414V620Q1020 623 1017 623H967Q964 623 964 620V494L891 575Q886.5 580 882 575L809 494V620Q809 623 806 623H756.5Q753.5 623 753.5 620Z"/>
+  <path d="M1064 414Q1064 406 1072 406H1107Q1113 406 1117 411L1225.5 538V414Q1225.5 406 1233.5 406H1273Q1281 406 1281 414V616Q1281 623 1273 623H1232Q1226 623 1222 618L1119 498V620Q1119 623 1116 623H1067Q1064 623 1064 620Z"/>
+ </g>
+</svg></div>
+<nav aria-label="ابزارها"><button id="signal" type="button" aria-label="وضعیت اتصال" aria-haspopup="dialog"><i></i><i></i><i></i><i></i></button><button type="button" class="iconBtn" title="صدا" aria-label="صدا" id="audio"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg></button><button type="button" class="iconBtn" title="روشنایی" aria-label="روشنایی" id="theme"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></button><button type="button" class="iconBtn" title="تنظیمات بازی" aria-label="تنظیمات بازی" id="settings"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button><button type="button" class="iconBtn" title="دربارهٔ برنامه" aria-label="دربارهٔ برنامه" id="about"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button><button type="button" class="iconBtn" id="headerHistory" aria-label="تاریخچهٔ بازی‌ها" title="بازی‌های من" aria-controls="library" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-return-clock"/></svg></button><button id="install" aria-label="نصب برنامه"><svg class="icon" aria-hidden="true"><use href="#i-install"/></svg><span>نصب</span></button></nav></div></header>
+<main id="layout">
+<section class="game" aria-label="صفحهٔ شطرنج">
+<div id="ribbon" dir="ltr" hidden aria-label="حرکت‌های بازی"></div>
+<div class="player" id="above"><span class="avatar"></span><div class="person" dir="rtl"><div class="nameLine"><strong></strong><span class="material" dir="ltr" hidden></span></div><button class="captures" dir="ltr" type="button" hidden aria-label="مهره‌های گرفته‌شده"></button></div><div class="timer" dir="ltr">03:00</div></div>
+<div id="field"><div id="board" dir="ltr" role="group" aria-label="صفحهٔ شطرنج"></div>
+<svg id="arrows" viewBox="0 0 800 800" aria-hidden="true"></svg>
+<span id="moveBadge" dir="ltr" hidden></span><svg id="studyArrow" viewBox="0 0 800 800" aria-hidden="true"></svg><div id="promotion" hidden></div></div>
+<div class="player" id="below"><span class="avatar"></span><div class="person" dir="rtl"><div class="nameLine"><strong></strong><span class="material" dir="ltr" hidden></span></div><button class="captures" dir="ltr" type="button" hidden aria-label="مهره‌های گرفته‌شده"></button></div><div class="timer" dir="ltr">03:00</div></div>
+</section>
+<aside><section id="study" class="panel" aria-label="آنالیز بازی" hidden>
+ <div id="studyDock">
+ <div class="studyTop">
+  <button id="studyExit" aria-label="بازگشت به بازی" title="بازگشت به بازی"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+  <h2>آنالیز بازی</h2>
+  <span id="saveSeal" role="status"><svg class="icon" aria-hidden="true"><use href="#i-saved"/></svg><span id="studySaved"></span></span>
+  <button type="button" id="tourToggle" aria-controls="tourPanel" hidden><svg class="icon" aria-hidden="true"><use href="#i-tour"/></svg><span>مرور</span><b id="tourTotal"></b></button>
+  <button type="button" id="quickStats" aria-label="آمار بازی" title="آمار بازی" aria-haspopup="dialog" aria-controls="statsDialog"><svg class="icon" aria-hidden="true"><use href="#i-chart-bars"/></svg></button><button aria-label="روش محاسبه" id="studyAbout"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+ </div>
+ <div id="tourPanel" role="group" aria-label="مرور لحظه‌های مهم" hidden>
+   <div class="tourLine" dir="rtl">
+     <button id="tourRate" aria-label="تغییر سرعت مرور" title="سرعت مرور" dir="ltr">1×</button>
+     <div class="tourSteps" dir="ltr">
+      <button id="tourPrev" aria-label="لحظهٔ قبلی"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+      <span id="tourCounter" dir="rtl"></span>
+      <button id="tourNext" aria-label="لحظهٔ بعدی"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+     </div>
+     <button id="tourEnd" aria-label="پایان مرور" title="پایان مرور"><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg></button>
+   </div>
+   <div id="tourTrack" aria-hidden="true" dir="ltr"></div>
+ </div>
+ </div>
+ <details id="openingDetails">
+  <summary><svg class="icon" aria-hidden="true"><use href="#i-openbook"/></svg><span class="openingCaption">گشایش</span><b id="openingName" dir="auto"></b><bdi dir="ltr" id="openingCode" class="ecoCode"></bdi><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></summary>
+  <div class="openingMore"><bdi id="openingOriginal" dir="auto"></bdi><span id="openingText"></span><button id="openingJump" type="button"></button></div>
+ </details>
+ <div class="studyProgress" hidden id="studyProgress">
+  <div><span role="status" id="studyMessage"></span><button id="studyPause">توقف</button></div>
+  <progress id="studyMeter" value="0" max="100" aria-label="پیشرفت آنالیز"></progress>
+ </div>
+ <div id="studyBody" hidden>
+  <div id="studyNav" dir="ltr">
+   <button id="studyFirst" aria-label="شروع"><svg class="icon" aria-hidden="true"><use href="#i-first"/></svg></button>
+   <button id="studyPrev" aria-label="حرکت قبل"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button>
+   <b id="studyPos"></b>
+   <button id="studyNext" aria-label="حرکت بعد"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+   <button id="studyEnd" aria-label="پایان"><svg class="icon" aria-hidden="true"><use href="#i-end"/></svg></button>
+  </div>
+  <div id="verdictFrame">
+   <div id="verdict" aria-live="polite" aria-atomic="true"></div>
+   <div id="tourCue" hidden><svg class="icon" aria-hidden="true"><use href="#i-review-spark"/></svg><span></span></div>
+  </div>
+  <div id="swing" dir="ltr">
+    <svg viewBox="0 0 600 94" preserveAspectRatio="none" id="evalGraph" aria-hidden="true"></svg>
+    <input type="range" id="evalSeek" min="0" value="0" aria-label="مرور نمودار ارزیابی با حرکت روی آن">
+  </div>
+  <div class="graphKey"><span><i class="stone white"></i>برتری سفید</span><span id="chartScore" dir="ltr"></span><span><i class="stone black"></i>برتری سیاه</span></div>
+  <div id="sideStats" aria-label="دقت و میانگین افت"></div>
+  <div class="topicTabs" aria-label="بخش‌های آنالیز"><i id="tabGlide" aria-hidden="true"></i>
+   <button id="showImportant" aria-pressed="true">لحظه‌های مهم</button>
+   <button id="showAll" aria-pressed="false">همهٔ حرکت‌ها</button>
+   <button id="showStats" aria-haspopup="dialog" aria-controls="statsDialog">آمار</button>
+  </div>
+  <div id="studyList"></div>
+  <div class="studyFoot">
+   <button id="studyFlip"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>چرخش</button>
+   <button id="studyArchive"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>بازی‌های من</button>
+   <button id="studyNew"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg>بازی جدید</button>
+  </div>
+ </div>
+</section>
+
+<section class="panel" id="setup">
+<div class="modeTabs" role="group" aria-label="نوع بازی">
+<button id="solo" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-user"/></svg>بازی با موتور</button><button id="duel" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0"/></svg>تماشای مسابقه</button></div>
+<div class="timeGroup"><div class="timeTop"><div class="fieldtitle">زمان هر بازیکن <small>دقیقه</small></div><label class="undoToggle" for="takeback"><span>برگشت</span><input id="takeback" type="checkbox" autocomplete="off" role="switch" aria-label="برگشت حرکت در این بازی"><span class="switchTrack" aria-hidden="true"></span></label></div>
+<div class="options times" dir="ltr" role="group" aria-label="زمان بازی">
+<button data-minute="1" aria-pressed="false">1</button><button data-minute="3" aria-pressed="false">3</button><button data-minute="5" aria-pressed="false">5</button><button data-minute="10" aria-pressed="false">10</button>
+</div>
+</div><div class="pairPick" hidden id="pairPick"><button id="pickW" aria-haspopup="dialog"></button><button id="exchange" title="جابه‌جایی رنگ‌ها" aria-label="جابه‌جایی رنگ‌ها"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg></button><button id="pickB" aria-haspopup="dialog"></button></div><div class="fieldtitle" id="sideTitle">رنگ مهره‌های شما</div>
+<div class="options sides" role="group" aria-label="رنگ مهره‌ها">
+<button data-side="w" aria-pressed="true"><svg class="man w" viewBox="0 0 64 64" aria-hidden="true"><use href="#k"/></svg>سفید</button>
+<button data-side="b" aria-pressed="false"><svg class="man b" viewBox="0 0 64 64" aria-hidden="true"><use href="#k"/></svg>سیاه</button>
+<button data-side="r" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-shuffle"/></svg>تصادفی</button>
+</div>
+<div class="startRow"><button id="pickStyle" type="button" aria-controls="styles" aria-haspopup="dialog" aria-label="انتخاب سبک بازی"><span id="styleMark" aria-hidden="true"></span><span class="styleText"><span>سبک بازی</span><strong>درخشان</strong></span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>
+<button id="start" class="primary" data-loading="true" aria-busy="true" disabled><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><i class="loadSpin" aria-hidden="true"></i><span>آماده‌سازی موتور…</span></button></div>
+</section>
+<section class="panel" id="match" hidden>
+<div class="liveRow"><span class="statePip"></span><strong id="status" role="status"></strong><small id="speed"></small></div>
+<div id="watchBar" hidden>
+<div class="watchInfo"><span id="onAir"></span><span id="originMove"></span></div>
+<div class="watchTools"><button id="pauseMatch"></button><div role="group" aria-label="سرعت پخش"><button data-pace-watch="0">آرام</button><button data-pace-watch="1">عادی</button><button data-pace-watch="2">سریع</button></div></div></div>
+<div class="matchButtons"><button id="undo" hidden disabled><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>برگشت</button><button id="flip"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>چرخش</button><button id="resign"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg>تسلیم</button><button id="rematch" hidden><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg>بازی جدید</button></div><div class="reviewBar" id="reviewBar" hidden><button id="analyse"><svg class="icon" aria-hidden="true"><use href="#i-analyse"/></svg><span>آنالیز بازی</span></button><button id="playback"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>پخش از ابتدا</button><button id="branch"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg>ادامه از اینجا</button></div>
+</section>
+<section class="panel" id="notation">
+<div class="nothead"><h2><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> حرکت‌ها</h2><div class="act"><button class="archiveBtn" id="archive"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>بازی‌های من</button><button class="fenBtn" title="کپی وضعیت FEN" id="copy">FEN</button></div></div>
+<div id="moves" dir="ltr"></div><div id="empty"><svg class="man w"><use href="#n"/></svg><span>حرکت‌ها اینجا ثبت می‌شوند</span></div>
+<div id="history" dir="ltr"><button type="button" class="iconBtn" title="ابتدا" aria-label="ابتدا" id="first"><svg class="icon" aria-hidden="true"><use href="#i-first"/></svg></button><button type="button" class="iconBtn" title="حرکت قبلی" aria-label="حرکت قبلی" id="prev"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg></button><button type="button" class="iconBtn" title="حرکت بعدی" aria-label="حرکت بعدی" id="next"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button><button type="button" class="iconBtn" title="آخرین حرکت" aria-label="آخرین حرکت" id="end"><svg class="icon" aria-hidden="true"><use href="#i-end"/></svg></button></div>
+<div class="exports" id="exports" hidden><button id="savePgn"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>دانلود PGN</button><button id="copyPgn"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>کپی PGN</button></div>
+</section>
+<button class="subtle" id="restart" hidden><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg>بازی جدید</button>
+<div id="engineState"><span class="pip"></span><span id="engineStatus" role="status">آماده‌سازی موتور…</span></div>
+</aside>
+</main>
+<dialog id="statsDialog" aria-labelledby="statsTitle">
+ <div class="statsBar"><div><h2 id="statsTitle">آمار بازی</h2><small id="statsProgress"></small></div><button class="iconBtn" data-close aria-label="بستن آمار"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+ <div id="statPlayers"></div><div id="statTable"></div>
+ <p class="statsHelp">برای دیدن حرکت‌ها، ردیف دلخواه را لمس کن.</p>
+</dialog>
+<section id="library" hidden aria-labelledby="libraryTitle">
+<div class="libraryBar">
+ <button id="backFromGames" title="بازگشت" aria-label="بازگشت به بازی"><svg class="icon" aria-hidden="true"><use href="#i-return"/></svg></button>
+ <h1 id="libraryTitle" tabindex="-1">بازی‌های من</h1><span id="shelfCount"></span>
+ <div class="importRow"><button id="pickPgn" aria-label="باز کردن فایل PGN" title="باز کردن فایل PGN"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>فایل PGN</span></button><button id="showPaste" aria-controls="pgnBox" aria-expanded="false" aria-label="وارد کردن متن PGN" title="وارد کردن متن PGN"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>متن PGN</span></button></div>
+</div>
+<div id="liveAlert" hidden>ساعت بازی در حال اجراست.</div>
+<input id="filePgn" type="file" accept=".pgn,.txt,application/x-chess-pgn,text/plain" hidden>
+<div id="pgnBox" hidden><textarea id="pastePgn" dir="ltr" aria-label="متن بازی" rows="4" placeholder="1. e4 e5 2. Nf3 …" spellcheck="false"></textarea><button class="primary" id="parsePgn">باز کردن بازی</button></div>
+<div id="gamePick" hidden><label for="pgnIndex">بازی را از فایل انتخاب کن</label><select id="pgnIndex" dir="ltr"></select><button class="primary" id="loadChosen">باز کردن بازی</button></div>
+<p role="alert" id="loadError" hidden></p>
+<section id="historySummary" hidden aria-label="آمار بازی‌های شما">
+ <div id="paceFilters" role="group" aria-label="زمان بازی"><button type="button" data-pace="any" aria-pressed="false"><span><svg class="icon" aria-hidden="true"><use href="#i-any"/></svg>همه</span><strong>۰</strong></button><button type="button" data-pace="bullet" aria-pressed="false"><span><svg class="icon" aria-hidden="true"><use href="#i-bullet"/></svg>بولت</span><strong>۰</strong></button><button type="button" data-pace="blitz" aria-pressed="false"><span><svg class="icon" aria-hidden="true"><use href="#i-blitz"/></svg>بلیتز</span><strong>۰</strong></button><button type="button" data-pace="rapid" aria-pressed="false"><span><svg class="icon" aria-hidden="true"><use href="#i-rapid"/></svg>رپید</span><strong>۰</strong></button><button type="button" data-pace="other" aria-pressed="false"><span><svg class="icon" aria-hidden="true"><use href="#i-other"/></svg>سایر</span><strong>۰</strong></button></div>
+ <div class="myResults">
+  <div class="resultHeading"><strong>نتایج شما</strong><span id="resultCaption"></span><span class="rateTitle">نرخ برد <b id="rateNumber"></b></span></div>
+  <div id="resultBar" aria-hidden="true"><i data-result="win"></i><i data-result="draw"></i><i data-result="loss"></i></div>
+  <div id="resultFilters" role="group" aria-label="فیلتر نتیجه"><button type="button" data-result="win" aria-pressed="false"><i><svg class="icon" aria-hidden="true"><use href="#i-win"/></svg></i><span>برد</span><strong>۰</strong></button><button type="button" data-result="draw" aria-pressed="false"><i><svg class="icon" aria-hidden="true"><use href="#i-draw"/></svg></i><span>مساوی</span><strong>۰</strong></button><button type="button" data-result="loss" aria-pressed="false"><i><svg class="icon" aria-hidden="true"><use href="#i-loss"/></svg></i><span>باخت</span><strong>۰</strong></button></div>
+  <p id="resultNote" hidden></p>
+ </div>
+</section>
+<button id="resetHistory" hidden title="پاک کردن فیلتر"></button>
+<div id="shelfTabs" role="group" aria-label="فیلتر بازی‌ها">
+ <button data-group="all" aria-pressed="true">همه<b></b></button>
+ <button data-group="reviewed" aria-pressed="false">آنالیزشده<b></b></button>
+ <button data-group="unfinished" aria-pressed="false">ناتمام<b></b></button>
+</div>
+<div id="archiveList"></div>
+<div id="emptyGames" hidden><svg class="icon" aria-hidden="true"><use href="#i-board"/></svg><b></b><p></p><button></button></div>
+<button id="moreGames" hidden>بازی‌های بیشتر<svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
+<p class="fine footnote">بازی‌ها و آنالیزها در همین مرورگر ذخیره می‌شوند.</p></section>
+<dialog id="taken" aria-labelledby="takenTitle"><div class="dlgHead"><h2 id="takenTitle">مهره‌های گرفته‌شده</h2><button class="iconBtn" type="button" aria-label="بستن" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="takenDetails"></div><p class="fine">عدد مثبت کنار نام بازیکن، اختلاف ارزش مهره‌های روی صفحه است.</p></dialog><dialog id="branchDialog" aria-labelledby="branchDialogTitle"><div class="dlgHead"><h2 id="branchDialogTitle">ادامه از این موقعیت</h2><button class="iconBtn" type="button" aria-label="بستن" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p id="branchInfo" class="fine"></p><div class="row"><label for="branchColor">رنگ شما</label><select id="branchColor"><option value="w">سفید</option><option value="b">سیاه</option></select></div><div class="row"><label for="branchClock" id="pastTime"></label><input id="branchClock" type="checkbox"></div>
+<div class="row"><label for="branchTime">زمان تازه</label><select id="branchTime"><option value="1">۱ دقیقه</option><option value="3">۳ دقیقه</option><option value="5">۵ دقیقه</option><option value="10">۱۰ دقیقه</option></select></div>
+<div class="branchOption"><label class="undoToggle" for="branchUndo"><span>برگشت</span><input id="branchUndo" type="checkbox" autocomplete="off" role="switch" aria-label="برگشت حرکت در این بازی"><span class="switchTrack" aria-hidden="true"></span></label></div><button class="primary" id="branchStart">ادامهٔ بازی</button></dialog><dialog id="credits" aria-labelledby="creditsTitle"><div class="dlgHead"><h2 id="creditsTitle">دربارهٔ برنامه</h2><button class="iconBtn" type="button" data-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="center credit"><img src="assets/rook.png" width="72" height="72" alt="رخ سیاه"><div class="brandSignature" dir="ltr"><svg xmlns="http://www.w3.org/2000/svg" viewBox="251 402 1034 226" role="img" aria-label="PYMN" class="typeLogo">
+ <g fill="currentColor">
+  <path fill-rule="evenodd" d="M255 414Q255 406 263 406H399C444 406 472 434 472 478V484C472 528 444 556 399 556H310V620Q310 623 307 623H258Q255 623 255 620ZM310 455V506.5H399C412 506.5 419.5 499.5 419.5 486V476C419.5 463 412 455 399 455Z"/>
+  <path d="M487 406H535Q539.5 406 542 409.7L603 488.5L664 409.7Q666.5 406 671 406H719Q726 406 722 412.5L633 531Q631 534 631 539V580Q631 601.5 650.5 616.5Q655 623 647.5 623H558.5Q551 623 555.5 616.5Q575 601.5 575 580V539Q575 534 573 531L484 412.5Q480 406 487 406Z"/>
+  <circle cx="603" cy="431.5" r="25" fill="#ff7028"/>
+  <path d="M753.5 414Q753.5 406 761.5 406H798Q803 406 806.5 410L886.5 500.5L966.5 410Q970 406 975 406H1012Q1020 406 1020 414V620Q1020 623 1017 623H967Q964 623 964 620V494L891 575Q886.5 580 882 575L809 494V620Q809 623 806 623H756.5Q753.5 623 753.5 620Z"/>
+  <path d="M1064 414Q1064 406 1072 406H1107Q1113 406 1117 411L1225.5 538V414Q1225.5 406 1233.5 406H1273Q1281 406 1281 414V616Q1281 623 1273 623H1232Q1226 623 1222 618L1119 498V620Q1119 623 1116 623H1067Q1064 623 1064 620Z"/>
+ </g>
+</svg><bdi>7.2</bdi></div><p>موتور مستقل PYMN · سبک‌ها ۶٫۳ و استادبزرگ‌ها ۷٫۱</p><p>برنامه‌نویسی و توسعهٔ انجین</p><h3>پیمان عابدین پور</h3><a href="https://peymaanabedinpour.ir" rel="noopener noreferrer" target="_blank" dir="ltr">peymaanabedinpour.ir</a><p class="fine">موتور شطرنج محلی با جست‌وجوی مستقل</p><p class="rightsNote"><b>© ۲۰۲۶ پیمان عابدین پور · تمامی حقوق محفوظ است.</b><br>استفاده، کپی، تغییر و بازنشر موتور و برنامه بدون اجازهٔ کتبی قبلی مجاز نیست. اجزای شخص ثالث تابع مجوزهای خود هستند.</p><a class="muted" href="LICENSES.txt" target="_blank">مجوزها و منابع</a></div></dialog>
+<dialog id="connection" aria-labelledby="netTitle"><div class="dlgHead"><h2 id="netTitle">وضعیت اتصال</h2><button class="iconBtn" aria-label="بستن" data-close><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+<div class="netLine"><strong id="netWord"></strong><bdi id="netPing"></bdi></div><p id="netHelp" class="fine"></p><div class="netFoot"><span id="netLocal"></span><button id="netTest">سنجش دوباره</button></div></dialog>
+<dialog id="styles" aria-labelledby="styleTitle"><div id="sheetTop"><div class="handle"></div><div class="dlgHead"><h2 id="styleTitle" tabindex="-1" autofocus>سبک بازی موتور</h2><button class="iconBtn" type="button" data-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="types" role="tablist" aria-label="انتخاب نوع حریف"><button type="button" id="styleTab" role="tab" aria-controls="styleOptions" aria-selected="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 7 4h10l4 5-9 12L3 9ZM3 9h18M9 14 18 3"/></svg>سبک‌های موتور</button><button type="button" id="gmTab" role="tab" aria-controls="styleOptions" aria-selected="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l5 4 4-7 4 7 5-4-2 10H5ZM6 20h12"/></svg>استادبزرگ‌ها</button></div><p id="mastersHint" class="fine" hidden>شبیه‌سازی با موتور ۷٫۱ <a href="masters.html" target="_blank" rel="noopener">داده‌ها و روش</a></p><p id="stylesHint" class="fine">قدرت نسبی از ۱۰ بر پایهٔ <a href="strength.html">۴۰۰ بازی نسخهٔ ۶٫۰</a></p></div><div id="styleOptions" role="tabpanel" aria-label="انتخاب سبک"></div></dialog>
+<dialog id="prefs" aria-labelledby="prefsTitle"><div class="dlgHead"><h2 id="prefsTitle">تنظیمات بازی</h2><button class="iconBtn" type="button" data-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><fieldset class="palettes"><legend>رنگ صفحه</legend><div><label><input type="radio" name="boardTone" value="wood"><span class="swatch" style="--a:#F2DCBC;--b:#B78965"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span>چوبی</span></label><label><input type="radio" name="boardTone" value="olive"><span class="swatch" style="--a:#EBECD0;--b:#739552"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span>زیتونی</span></label><label><input type="radio" name="boardTone" value="apricot"><span class="swatch" style="--a:#F8E4C9;--b:#D08350"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span>نارنجی</span></label><label><input type="radio" name="boardTone" value="iris"><span class="swatch" style="--a:#EBE5F4;--b:#9278B2"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><span>بنفش</span></label></div></fieldset><div class="row"><label for="runtime">اجرای موتور</label><select id="runtime"><option value="fast">سریع · WebAssembly</option><option value="js">جاوااسکریپت خالص</option></select></div><p class="fine" id="modeHelp">هر دو از هستهٔ یکسان استفاده می‌کنند. تغییر حالت پیش از شروع بازی امکان‌پذیر است.</p><div class="row"><label for="coord">مختصات خانه‌ها</label><input id="coord" type="checkbox" checked></div><div class="row"><label for="hints">نمایش حرکت‌های مجاز</label><input id="hints" type="checkbox" checked></div><div class="row"><label for="autoQ">ارتقای خودکار به وزیر</label><input id="autoQ" type="checkbox"></div><div class="row"><label for="premoves">پیش‌حرکت</label><input id="premoves" type="checkbox" checked></div><p class="fine">برای حرکت، مبدأ و مقصد را لمس کن یا مهره را بکش. هنگام فکر موتور یک پیش‌حرکت می‌توانی انتخاب کنی. برای لغو، صفحه را لمس کن. برای رسم پیکان روی خانه مکث کن و بکش یا از دکمهٔ راست ماوس استفاده کن.</p></dialog>
+<dialog id="installHelp" aria-labelledby="installHelpTitle"><div class="dlgHead"><h2 id="installHelpTitle">نصب روی دستگاه</h2><button class="iconBtn" type="button" data-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="installText"></div></dialog>
+<dialog id="ask" aria-labelledby="askTitle"><div class="dlgHead"><h2 id="askTitle">پایان بازی</h2><button class="iconBtn" type="button" data-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><p id="question"></p><div class="options actions"><button data-close>ادامهٔ بازی</button><button id="accept" class="primary">تأیید</button></div></dialog>
+<dialog id="result" aria-labelledby="resultTitle" aria-describedby="reason score"><div class="dlgHead"><h2 id="resultTitle" tabindex="-1" autofocus>پایان بازی</h2><button class="iconBtn" type="button" data-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div class="center"><div class="finishArt" aria-hidden="true">
+<svg viewBox="0 0 304 120" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none">
+<defs><linearGradient id="prizeFill" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".38"/><stop offset="1" stop-color="currentColor" stop-opacity=".05"/></linearGradient></defs>
+<g class="finishOrbit">
+<circle cx="152" cy="60" r="54" fill="url(#prizeFill)" stroke="none" opacity=".42"/>
+<circle cx="152" cy="60" r="47" stroke-width="1.5" opacity=".3"/>
+<circle cx="152" cy="60" r="53" stroke-dasharray="28 11 5 67" stroke-width="2"/>
+</g>
+<g class="finishRays" stroke-width="2"><path style="--delay:0ms;--tx:33.300000000000004px;--ty:12.65px" d="M73 37h10m-5 -5v10"/><path style="--delay:45ms;--tx:48.15px;--ty:-3.3000000000000003px" d="M42 66h6m-3 -3v6"/><path style="--delay:90ms;--tx:27.45px;--ty:-17.05px" d="M88 91h6m-3 -3v6"/><path style="--delay:135ms;--tx:-30.6px;--ty:-13.200000000000001px" d="M216 84h8m-4 -4v8"/><path style="--delay:180ms;--tx:-37.35px;--ty:17.6px" d="M230 28h10m-5 -5v10"/><path style="--delay:225ms;--tx:-48.15px;--ty:0.55px" d="M256 59h6m-3 -3v6"/><path style="--delay:270ms;--tx:15.75px;--ty:26.950000000000003px" d="M115 11h4m-2 -2v4"/><path style="--delay:315ms;--tx:-14.85px;--ty:-25.85px" d="M183 107h4m-2 -2v4"/></g>
+<g class="finishGlyph won" stroke-width="3.7">
+<path d="m129 72-5-32 16 13 12-22 12 22 16-13-5 32z" fill="url(#prizeFill)"/>
+<path d="M132 80h40" pathLength="1" class="penStroke"/>
+<path d="m152 50 5 7-5 7-5-7z" fill="currentColor" stroke="none"/>
+<circle cx="123" cy="38" r="2.2"/><circle cx="181" cy="38" r="2.2"/><circle cx="152" cy="29" r="2.2"/></g>
+<g class="finishGlyph lost" stroke-width="3.5">
+<path d="M134 87V33" class="penStroke" pathLength="1"/>
+<path d="M134 39c18-12 22 10 43-3v28c-19 13-26-9-43 3z" fill="url(#prizeFill)" class="silk"/>
+<circle cx="134" cy="31" r="2.2" fill="currentColor"/><path d="M124 87h25"/></g>
+<g class="finishGlyph drawn" stroke-width="3.5">
+<path d="M152 31v52m-15 2h30" class="penStroke" pathLength="1"/>
+<g class="balance"><path d="M124 43h56"/><path d="m130 44-11 23h22zm44 0-11 23h22z" stroke-width="2.4"/><path d="M119 67q11 13 22 0m22 0q11 13 22 0" fill="url(#prizeFill)"/></g><circle cx="152" cy="43" r="4" fill="currentColor"/></g>
+</svg></div><h2 id="score" dir="ltr"></h2><p id="reason"></p><button type="button" class="primary" id="analyseResult"><svg class="icon" aria-hidden="true"><use href="#i-analyse"/></svg>آنالیز بازی</button><div class="exports finalExport"><button id="downloadResult"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>دانلود PGN</button><button id="copyResult"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>کپی PGN</button></div><div class="resultActions"><button class="primary" id="newResult"><svg class="icon" aria-hidden="true"><use href="#i-add"/></svg>بازی جدید</button><button id="again"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg>بازی مجدد</button></div><button class="subtle" id="inspect" data-close>مرور حرکت‌ها</button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<dialog id="reviewHelp" aria-labelledby="reviewHelpTitle"><div class="dlgHead"><h2 id="reviewHelpTitle">دربارهٔ آنالیز</h2><button class="iconBtn" type="button" data-close aria-label="بستن"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+<p>با دکمهٔ نمودار کنار «مرور»، دقت، افت میانگین و تعداد حرکت‌های هر دسته را مقایسه کن. لمس ردیف، همان حرکت‌ها را در فهرست نشان می‌دهد.</p><p><b>مرور لحظه‌ها</b> پس از پایان آنالیز «مرور» را بزن. حرکت‌های درخشان، خطاها، ارتقای پیاده و مات به ترتیب بازی نمایش داده می‌شوند. اگر لحظهٔ مهمی پیدا نشود، همهٔ حرکت‌ها پخش می‌شوند.</p>
+<p>با «توقف» و «ادامه» از همان لحظه پخش را کنترل کن. با فلش‌ها میان لحظه‌ها جابه‌جا شو. با لمس ضریب سرعت، پخش را تندتر یا کندتر کن. با دکمهٔ مربع به مرور دستی برگرد.</p>
+<p>موتور محلی pymn موقعیت پیش و پس از هر حرکت را بررسی می‌کند. عدد مثبت به سود سفید و عدد منفی به سود سیاه است. M نشانهٔ مات محاسبه‌شده است.</p>
+<p>دقت از تغییر شانس برد و حساسیت موقعیت‌ها به دست می‌آید. افت ۵، ۱۰ و ۲۰ واحد درصد به‌ترتیب کم‌دقتی، اشتباه و بلاندر است. میانگین افت با واحد صدم پیاده نمایش داده می‌شود.</p>
+<p>علامت <bdi>!!</bdi> برای یک قربانی واقعی، طعمه یا نادیده گرفتن تهدید است، به شرطی که حرکت نزدیک به انتخاب اول موتور باشد و در برابر بهترین دفاع هم توجیه داشته باشد. تعویض ساده یا بردن اتفاقی به‌خاطر اشتباه حریف کافی نیست.</p>
+<p>خط جایگزین ادامه‌ای است که موتور محاسبه کرده. نتایج با عمق بیشتر ممکن است تغییر کنند. این برآورد مستقل است و ممکن است با سایت‌های دیگر تفاوت داشته باشد.</p><p class="fine">تحلیل در همین دستگاه انجام می‌شود و با بازی در مرورگر می‌ماند. برای دیدن جزئیات، روی نمودار یا هر حرکت بزن.</p></dialog>
+<script src="assets/chess.js"></script><script src="engine.js"></script><script src="storage.js"></script><script src="review-core.js"></script><script src="assets/eco.js"></script><script src="library.js"></script><script src="studio.js"></script><script src="app.js"></script>
+</body></html>
