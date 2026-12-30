@@ -1,3 +1,4 @@
+// developed by peymaan abedinpour peymaanabedinpour.ir
 /* One worker per game. Its transport cannot block the board UI. */
 function pymnThread(mode) {
   'use strict';
@@ -62,6 +63,6 @@ async function spawnPymn(mode) {
   const code=(mode==='fast'?"self.pymnFast='"+globalThis.pymnFast+"';":'self.pymnPure='+globalThis.pymnPure.toString()+';')+
     '\n('+pymnThread.toString()+')('+JSON.stringify(mode)+');';
   const link=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-  try{return new Worker(link,{name:'pymn 6.0'})}finally{setTimeout(()=>URL.revokeObjectURL(link),1500)}
+  try{return new Worker(link,{name:'pymn 6.1'})}finally{setTimeout(()=>URL.revokeObjectURL(link),1500)}
 }
 

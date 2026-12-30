@@ -1,5 +1,6 @@
+// developed by peymaan abedinpour peymaanabedinpour.ir
 const scopeKey='pymn6@'+self.registration.scope+'@';
-const id=scopeKey+'f3dbd625e51b1c52',files=["LICENSES.txt","app.css","app.js","app.webmanifest","assets/YekanBakhFaNum-Bold.ttf","assets/YekanBakhFaNum-ExtraBold.ttf","assets/YekanBakhFaNum-Regular.ttf","assets/castle.wav","assets/check.wav","assets/chess.js","assets/end.wav","assets/move.wav","assets/pymn-fast.js","assets/pymn-js.js","assets/rook-180.png","assets/rook-192.png","assets/rook-512.png","assets/rook.png","assets/start.wav","assets/take.wav","engine.js","index.html","strength.html","verification/styles-games.pgn"];
+const id=scopeKey+'06566170f86fc64d',files=["LICENSES.txt","app.css","app.js","app.webmanifest","assets/YekanBakhFaNum-Bold.ttf","assets/YekanBakhFaNum-ExtraBold.ttf","assets/YekanBakhFaNum-Regular.ttf","assets/castle.wav","assets/check.wav","assets/chess.js","assets/end.wav","assets/move.wav","assets/pymn-fast.js","assets/pymn-js.js","assets/rook-180.png","assets/rook-192.png","assets/rook-512.png","assets/rook.png","assets/start.wav","assets/take.wav","engine.js","index.html","strength.html","verification/styles-games.pgn"];
 const manifest=files.map(v=>new URL(v,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const store=await caches.open(id);

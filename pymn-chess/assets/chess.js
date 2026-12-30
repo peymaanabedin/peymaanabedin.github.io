@@ -1,4 +1,6 @@
 /* chess.js 1.4.0 - BSD 2-Clause. See LICENSES.txt. */
+// pymn browser integration
+// developed by peymaan abedinpour peymaanabedinpour.ir
 (function(exports){
 'use strict';
 
