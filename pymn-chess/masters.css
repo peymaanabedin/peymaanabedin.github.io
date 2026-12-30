@@ -1,0 +1,107 @@
+/* PYMN 7.1 | Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. No use or copying without prior written authorization. See LICENSES.txt. */
+/* Local portrait gallery and two-player match controls. */
+#kind{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0 0 12px;padding:4px;border-radius:13px;background:var(--bg)}
+#kind button{border:0;background:none;color:var(--muted);padding:4px 7px;min-height:36px;box-shadow:none;font-size:14px}
+#kind button[aria-pressed=true]{color:var(--fg);background:var(--raised);box-shadow:0 1px 5px #0002;border:1px solid var(--stroke-ui)}
+.photo,.avatar img.photo,#styleMark img{display:block;object-fit:cover;object-position:50% 28%;width:38px;height:38px;max-width:100%;border-radius:50%;flex-shrink:0}
+
+#gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0 14px}
+#gallery button{flex-direction:column;gap:5px;padding:4px 0;color:var(--faint);border:0;background:transparent;min-width:0;border-radius:9px}
+#gallery button[aria-pressed=true]{color:var(--textorange);background:var(--chosen)}
+#gallery button:is(:hover,:focus-visible) .photo,#gallery button[aria-pressed=true] .photo{outline:2px solid var(--orange);outline-offset:1px}
+#gallery small{font-size:clamp(10px,1.1vw,12px);line-height:1.35;white-space:nowrap;letter-spacing:-.3px}
+#gallery .photo{width:min(42px,89%);height:auto;aspect-ratio:1}
+#duo{display:grid;grid-template-columns:1fr 32px 1fr;gap:4px;margin-top:12px;align-items:stretch}
+#duo button{padding:9px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid var(--stroke-ui);border-radius:13px;background:var(--raised)}
+#duo button:is(:hover,:focus-visible){border-color:var(--orange)}
+#duo span{display:grid;text-align:center;gap:1px;line-height:1.6}
+#duo strong{font-size:14px}#duo small{font-size:12px;color:var(--muted)}
+#duo .photo{width:54px;height:54px}
+#duo #swapPair{border:none;background:transparent;color:var(--textorange);padding:3px}
+#duo #chooseW small:before,#duo #chooseB small:before{content:"";width:8px;height:8px;display:inline-block;background:#fff;border-radius:100%;margin-inline-end:6px;outline:1px solid #8887}
+#duo #chooseB small:before{background:#151515}
+#encounters{color:var(--faint);font-size:12px;text-align:center;margin:9px auto 0;line-height:1.6}
+.dueling :is(#pickStyle,#gallery,#yourColour,.sides,.undoToggle){display:none!important}
+#setup.dueling .startRow{grid-template-columns:1fr}
+#spectator{display:flex;gap:6px;margin:10px 0;align-items:center}#spectator button{flex:1;min-height:40px;font-size:14px;padding:4px 6px}
+#spectator #holdGame{background:var(--orange);color:#171516}
+#styleOptions{display:grid;grid-template-columns:1fr;gap:7px}
+#styleOptions button[data-style]{display:flex;align-items:center;text-align:right;padding:9px 10px;gap:12px;width:100%;min-height:76px}
+#styleOptions button[data-style] div{flex:1;min-width:0;line-height:1.6}
+#styleOptions button[data-style] strong{display:block;font-weight:800;font-size:16px}
+#styleOptions button[data-style] small{display:block;line-height:1.7;margin:0;font-size:13px;text-wrap:pretty}
+#styleOptions button[data-style] .photo{width:54px;height:54px}
+#styleOptions button[data-style] span.choice{display:flex;width:18px;height:18px;flex:none}
+#styleOptions button[data-style] .choice svg{width:18px;height:18px}
+#styles{max-height:90dvh}#styles #stylesHint{line-height:1.65}
+#pickStyle .styleText strong{font-size:15px;line-height:1.5}
+#styleMark .photo{width:35px;height:35px}
+#pickStyle .styleText{min-width:0}
+#above .avatar,#below .avatar{overflow:hidden;border-radius:50%}
+:is(#above,#below) .avatar img.photo{width:100%;height:100%;aspect-ratio:1}
+[hidden]{display:none!important}
+@media(max-width:670px),(max-height:740px){
+ #kind{margin-bottom:6px}#kind button{min-height:31px}
+ #gallery{margin:5px 0 6px}#gallery button{gap:4px}#gallery .photo{width:min(35px,90%)}
+ #duo .photo{width:37px;height:37px}#duo button{flex-direction:row;gap:7px;padding:5px}#duo strong{font-size:13px}
+ #duo{margin-top:6px}#encounters{margin:6px auto}
+ #setup .startRow{min-height:47px}
+ #setup:not(.dueling) #pickStyle .styleText strong{font-size:13px}
+}
+@media(max-width:500px){
+ body:has(#setup:not([hidden])) #field{width:min(100%,max(248px,calc(100svh - 365px)));margin:auto}
+ #gallery small{font-size:11px}#setup #pickStyle{gap:3px}
+ #styleOptions button[data-style]{gap:9px;min-height:65px}
+ #styleOptions button[data-style] .photo{width:45px;height:45px}
+ #styleOptions button[data-style] small{font-size:12px}
+}
+@media(max-width:370px){#duo button{flex-direction:column}#gallery small{font-size:10px}}
+/* One six-cell texture keeps the studio crop identical in all four placements. */
+.photo{box-sizing:border-box;display:block;position:relative;flex-shrink:0;aspect-ratio:1;overflow:hidden;isolation:isolate;border-radius:50%}
+i.photo{background-color:#516b82;background-image:url(assets/masters.png);background-repeat:no-repeat;background-size:300% 200%;background-position:var(--px) var(--py);box-shadow:inset 0 0 0 1px #ffffff32,0 1px 3px #04101a26}
+.ph0,.ph3{--px:0%}.ph1,.ph4{--px:50%}.ph2,.ph5{--px:100%}.ph0,.ph1,.ph2{--py:0%}.ph3,.ph4,.ph5{--py:100%}
+:is(#above,#below) .avatar .photo{width:100%;height:100%}
+#above .avatar,#below .avatar{overflow:visible}
+#styleMark{margin-inline-end:5px}
+#gallery button{padding-block:6px 5px}
+#gallery button[aria-pressed="true"] small{color:var(--textorange);font-weight:700}
+#gallery button:hover .photo,#gallery button[aria-pressed=true] .photo{outline-offset:2px}
+#styles{--portrait-size:52px;max-height:calc(var(--liveH,100dvh)*.94)}
+#sheetTop{padding:11px 18px 13px}
+#sheetTop .dlgHead{margin:0;min-height:41px}
+#styles .handle{height:4px;width:39px;margin:0 auto 6px;background:var(--muted)}
+#styles #stylesHint{font-size:13px;color:var(--muted);margin:0;line-height:1.55}
+#styleTitle{font-size:20px;line-height:1.5}
+#styleOptions{display:flex;flex-direction:column;gap:7px;padding:0 14px calc(16px + var(--safe))}
+#styleOptions button[data-style]{border-radius:15px;flex:0 0 auto;margin:0;gap:13px;display:grid;grid-template-columns:var(--portrait-size) minmax(0,1fr) 19px;align-items:center;padding:10px 12px;min-height:calc(var(--portrait-size) + 22px);font:inherit}
+#styleOptions button[data-style] .photo{width:var(--portrait-size);height:var(--portrait-size);margin:0;border-radius:50%}
+#styleOptions button[data-style] div{margin:0;padding:0;min-width:0}
+#styleOptions button[data-style] strong{font-size:16px;font-weight:800;line-height:1.6}
+#styleOptions button[data-style] small{font-size:13px;font-weight:400;color:var(--faint);line-height:1.55;margin-top:1px}
+#styleOptions button[data-style] span.choice{padding:0;margin:0;width:19px;height:19px;display:grid;place-items:center}
+#styleOptions button[data-style] .choice svg{width:14px;height:14px}
+#styleOptions button[aria-pressed=true] strong{color:var(--textorange)}
+#styleOptions button[aria-pressed=true] .photo{outline:1.5px solid var(--orange);outline-offset:2px}
+#styleOptions button:focus-visible{outline:2px solid var(--fg);outline-offset:-3px}
+@media(max-width:500px),(max-height:740px){
+ #styles{--portrait-size:46px}
+ #sheetTop{padding:10px 16px 12px}
+ #styleOptions{gap:6px;padding-inline:12px}
+ #styleOptions button[data-style]{padding:8px 11px;gap:11px;min-height:calc(var(--portrait-size) + 18px)}
+ #styleOptions button[data-style] small{font-size:12px;line-height:1.55}
+ #styleOptions button[data-style] strong{font-size:15px}
+ #styleTitle{font-size:18px}
+ #styles #stylesHint{font-size:12px}
+ #gallery .photo{width:min(37px,86%)}
+ #duo .photo{width:39px;height:39px}
+}
+@media(max-width:360px),(max-height:635px){
+ #styles{--portrait-size:41px}
+ #styleOptions{padding-inline:9px;gap:5px}
+ #styleOptions button[data-style]{padding:7px 9px;gap:9px}
+ #styleOptions button[data-style] small{font-size:11px}
+ #styleOptions button[data-style] strong{font-size:14px}
+ #sheetTop{padding:9px 13px 10px}
+}
+@media(prefers-reduced-motion:reduce){#styles[open]{animation:none}}
+

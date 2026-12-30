@@ -1,6 +1,7 @@
+/* PYMN 7.1 | Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. No use or copying without prior written authorization. See LICENSES.txt. */
 // developed by peymaan abedinpour peymaanabedinpour.ir
-const scopeKey='pymn6@'+self.registration.scope+'@';
-const id=scopeKey+'06566170f86fc64d',files=["LICENSES.txt","app.css","app.js","app.webmanifest","assets/YekanBakhFaNum-Bold.ttf","assets/YekanBakhFaNum-ExtraBold.ttf","assets/YekanBakhFaNum-Regular.ttf","assets/castle.wav","assets/check.wav","assets/chess.js","assets/end.wav","assets/move.wav","assets/pymn-fast.js","assets/pymn-js.js","assets/rook-180.png","assets/rook-192.png","assets/rook-512.png","assets/rook.png","assets/start.wav","assets/take.wav","engine.js","index.html","strength.html","verification/styles-games.pgn"];
+const scopeKey='pymn71@'+self.registration.scope+'@';
+const id=scopeKey+'9d71000a77747431',files=["LICENSES.txt","app.css","app.js","app.webmanifest","assets/YekanBakhFaNum-Bold.ttf","assets/YekanBakhFaNum-ExtraBold.ttf","assets/YekanBakhFaNum-Regular.ttf","assets/castle.wav","assets/check.wav","assets/chess.js","assets/end.wav","assets/masters.png","assets/move.wav","assets/pymn-fast.js","assets/pymn-js.js","assets/pymn-wordmark.svg","assets/rook-180.png","assets/rook-192.png","assets/rook-512.png","assets/rook.png","assets/start.wav","assets/take.wav","engine.js","index.html","masters.css","masters.html","palettes.css","review-core.js","storage.js","studio.css","studio.js"];
 const manifest=files.map(v=>new URL(v,self.registration.scope).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const store=await caches.open(id);

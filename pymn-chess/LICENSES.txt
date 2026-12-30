@@ -1,28 +1,54 @@
-pymn 6.1 | برنامه‌نویسی و توسعهٔ انجین، پیمان عابدین پور
-peymaanabedinpour.ir
+PYMN 7.1  |  PROPRIETARY SOFTWARE  |  ALL RIGHTS RESERVED
+Copyright © 2026 Peymaan Abedinpour  |  peymaanabedinpour.ir
 
-MIT License
+اعلامیهٔ حقوق انحصاری نرم‌افزار و انجین PYMN 7.1
+© ۲۰۲۶ پیمان عابدین پور. تمام حقوق محفوظ است.
 
-Copyright (c) 2026 Peymaan Abedinpour
+۱. این نسخه هیچ مجوز عمومی، ضمنی یا رایگانی اعطا نمی‌کند. دسترسی به فایل‌ها،
+داشتن نسخه‌ای از برنامه یا دسترسی به کد منبع به‌تنهایی اجازهٔ استفاده نیست.
+محدودیت‌ها شامل تمام بخش‌های اختصاصی انجین، رابط برنامه، کد منبع و اجرایی،
+طراحی، مدل‌ها، تنظیمات آموخته‌شده و مستندات اختصاصی در حدود حقوق صاحب اثر است.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+۲. بدون اجازهٔ کتبی، صریح و قبلی صاحب حقوق، هرگونه استفاده، نصب، اجرا،
+ذخیره، کپی‌برداری کلی یا جزئی، تکثیر، بازنویسی از روی کد، تغییر، ترجمه،
+اقتباس، استخراج، ادغام، تهیهٔ اثر مشتق، مهندسی معکوس، واگردانی یا
+بازسازی کد، نمایش، انتشار، بازنشر، انتقال، اشتراک‌گذاری، توزیع، فروش،
+اجاره، واگذاری مجوز، ارائه به‌صورت سرویس یا از طریق رابط برنامه‌نویسی،
+تغییر نام تجاری و حذف یا تغییر اعلامیه‌های مالکیت ممنوع است.
+این محدودیت برای کاربرد شخصی، آموزشی، پژوهشی، غیرتجاری و تجاری، آنلاین
+و آفلاین، یکسان است. هر اجازه فقط در حدود صریح سند کتبی آن اعتبار دارد.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+۳. این شرایط تا حد مجاز قانون حاکم اعمال می‌شود. حقوق غیرقابل اسقاط قانونی،
+مجوزهای معتبر پیشین در محدودهٔ خود و حقوق اجزای ثالث به قوت خود باقی است.
+مجوز هر جزء مستقل فقط بر همان جزء حاکم است. این اعلامیه ادعای مالکیت
+بر واقعیت‌های تاریخی، حرکات ثبت‌شدهٔ شطرنج، نام یا چهرهٔ اشخاص ندارد.
+برای بررسی منابع و استثناها، اعلامیه‌های همراه برنامه را بخوانید.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. Scope. No public, implied or free license is granted. Access to the
+files, possession of a copy or access to source does not grant permission.
+These terms cover the proprietary portions of the PYMN engine, application,
+interface, source and executable code, design, models, learned parameters
+and documentation to the extent of the rightsholder's rights.
 
+2. Restrictions. Prior express written permission from the rightsholder is
+required for any use, installation, execution, storage, copying in whole
+or part, reproduction, rewriting from the code, modification, translation,
+adaptation, extraction, integration, creation of derivatives, reverse
+engineering, decompilation, disassembly, display, publication, republication,
+transfer, sharing, distribution, sale, rental, sublicensing, hosting as a
+service or API, rebranding, or removal or alteration of proprietary notices.
+This applies to personal, educational, research, noncommercial and commercial
+activities, online and offline. Any written authorization is limited to its
+express scope.
+
+3. Exceptions. These terms apply to the extent permitted by applicable law.
+Mandatory legal rights, valid prior grants within their scope, and the
+licenses of third-party components are preserved. Each independent component
+retains its own license. No ownership of historical facts, recorded chess
+moves, names or likenesses is asserted here. See accompanying notices.
+
+
+THIRD-PARTY NOTICES AND CREDITS | اجزای مستقل و منابع
 
 chess.js 1.4.0
 Copyright (c) 2025, Jeff Hlywa (jhlywa@gmail.com)
@@ -198,7 +224,7 @@ express Statement of Purpose.
     this CC0 or use of the Work.
 
 
-The user supplied the logo and Yekan Bakh fonts for this build. Their copyrights and any distribution terms remain with the owners.
+The original rook artwork and Yekan Bakh fonts were supplied with the base project. Their copyrights and any distribution terms remain with the owners.
 
 Binaryen build tool
                                  Apache License
@@ -402,3 +428,70 @@ Binaryen build tool
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
+
+## Portrait credits
+assets/masters.png is a new AI-generated portrait atlas. Identity references and comparison photos follow. The original photographs are not shipped. Changes include new front poses, lighting, clothing and background. Each corresponding portrait panel is offered under the same terms as its listed source where applicable.
+
+Portrait reference 1 — Fischer, Robert James
+Bert Verhoeff / Anefo
+https://commons.wikimedia.org/wiki/File:Bobby_Fischer_1972.jpg
+CC0 1.0  https://creativecommons.org/publicdomain/zero/1.0/
+
+Portrait reference 2 — Kasparov, Garry
+Fryta 73
+https://commons.wikimedia.org/wiki/File:Garri_Kasparow_%2818776605665%29_%28cropped%29_2.jpg
+CC BY-SA 2.0  https://creativecommons.org/licenses/by-sa/2.0/
+
+Portrait reference 3 — Karpov, Anatoly
+Veni Markovski
+https://commons.wikimedia.org/wiki/File:Anatoly_Karpov_2017_april.jpg
+CC BY-SA 4.0  https://creativecommons.org/licenses/by-sa/4.0/
+
+Portrait reference 4 — Carlsen, Magnus
+Frans Peeters Photography
+https://commons.wikimedia.org/wiki/File:Magnus_Carlsen_Tata_2023_-_71_%28cropped_v4%29.jpg
+CC BY-SA 2.0  https://creativecommons.org/licenses/by-sa/2.0/
+
+Portrait reference 5 — Alekhine, Alexander
+George Grantham Bain Collection · Library of Congress
+https://commons.wikimedia.org/wiki/File:Alexandre_Alekhine_01.jpg
+Public domain in the U.S. · No known restrictions  https://www.loc.gov/rr/print/res/274_bain.html
+
+Portrait reference 6 — Tal, Mikhail
+Harry Pot / Anefo
+https://commons.wikimedia.org/wiki/File:Mikhail_Tal_1962.jpg
+CC BY-SA 3.0 NL  https://creativecommons.org/licenses/by-sa/3.0/nl/
+
+Model training data: chess move records from PGN Mentor via https://github.com/mainali123/Chess-Dataset/tree/main/Chess_Players
+https://www.pgnmentor.com/files.html
+
+
+PRIOR CODE ONLY | اطلاعیهٔ کد پیشین
+
+این متن صرفاً برای قسمت‌هایی است که صاحب اثر پیش‌تر تحت مجوز زیر عرضه
+کرده باشد. مجوز زیر شامل افزوده‌های اختصاصی یا کل برنامهٔ ۷٫۱ نمی‌شود.
+This notice is retained only for material previously made available by
+its owner under the following terms. It does not grant rights to new
+proprietary contributions or the combined PYMN 7.1 release.
+
+MIT License
+
+Copyright (c) 2026 Peymaan Abedinpour
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
