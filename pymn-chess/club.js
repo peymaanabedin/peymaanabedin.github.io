@@ -1,5 +1,5 @@
 // developed by peymaan abedinpour peymaanabedinpour.ir
-// PYMN Web 8.0 · Copyright 2026 Peymaan Abedinpour. All rights reserved.
+// PYMN Web 8.1 · Copyright 2026 Peymaan Abedinpour. All rights reserved.
 const Club=(()=>{
  'use strict';
  const m=id=>document.getElementById(id),q=(s,p=document)=>Array.from(p.querySelectorAll(s));
@@ -62,7 +62,11 @@ const Club=(()=>{
  const seatLabel=x=>esc(idName(x));
 
 
+ const eloBadge=k=>'<bdi class="eloBadge" title="ریتینگ محلی" dir="ltr" aria-label="ریتینگ '+fa(rating(k))+'">'+fa(rating(k))+'</bdi>'; 
+
 // Local Elo is a chronological fold of completed local games. Imported scores are ignored.
+ const calibration={"Brilliant":{"rating":2535,"band":105,"n":48,"w":20,"d":11,"l":17,"pts":25.5,"sf":0.0,"nsf":2},"Artist":{"rating":2620,"band":110,"n":48,"w":27,"d":7,"l":14,"pts":30.5,"sf":0.5,"nsf":2},"Romantic":{"rating":2510,"band":105,"n":48,"w":20,"d":8,"l":20,"pts":24.0,"sf":0.5,"nsf":2},"Maestro":{"rating":2445,"band":105,"n":48,"w":15,"d":10,"l":23,"pts":20.0,"sf":0.0,"nsf":2},"Classical":{"rating":2510,"band":105,"n":48,"w":21,"d":6,"l":21,"pts":24.0,"sf":0.0,"nsf":2},"Fischer":{"rating":2510,"band":105,"n":48,"w":18,"d":12,"l":18,"pts":24.0,"sf":0.5,"nsf":2},"Kasparov":{"rating":2475,"band":105,"n":48,"w":18,"d":8,"l":22,"pts":22.0,"sf":0.0,"nsf":2},"Karpov":{"rating":2460,"band":105,"n":48,"w":15,"d":12,"l":21,"pts":21.0,"sf":0.5,"nsf":2},"Carlsen":{"rating":2600,"band":110,"n":48,"w":25,"d":9,"l":14,"pts":29.5,"sf":0.0,"nsf":2},"Alekhine":{"rating":2550,"band":105,"n":48,"w":22,"d":9,"l":17,"pts":26.5,"sf":0.0,"nsf":2},"Tal":{"rating":2510,"band":105,"n":48,"w":19,"d":10,"l":19,"pts":24.0,"sf":0.0,"nsf":2},"PYMN":{"rating":2475,"band":105,"n":48,"w":17,"d":10,"l":21,"pts":22.0,"sf":0.5,"nsf":2}};
+ const seed=k=>calibration[k]?.rating??1500;
  let scoredAt=-1,table=new Map(),entries=new Map(),assessing=null;
  const validResult=x=>['1-0','0-1','1/2-1/2'].includes(x);
  const pts=(result,side)=>result==='1/2-1/2'?.5:result===(side==='w'?'1-0':'0-1')?1:0;
@@ -77,7 +81,7 @@ const Club=(()=>{
  function ratings(){
    if(scoredAt===PymnLibrary.revision)return;
    scoredAt=PymnLibrary.revision;table.clear();entries.clear();
-   for(const k of keys())table.set(k,{key:k,elo:1500,n:0,wins:0,draws:0,losses:0,change:0});
+   for(const k of keys())table.set(k,{key:k,elo:seed(k),n:0,wins:0,draws:0,losses:0,change:0});
    const order=PymnLibrary.list().reverse();
    for(const g of order){
      const p=opponents(g);
@@ -94,7 +98,7 @@ const Club=(()=>{
      }
    }
  }
- function rating(id){ratings();return table.get(id)?.elo??1500}
+ function rating(id){ratings();return table.get(id)?.elo??seed(id)}
  function deltaTag(v){return '<bdi class="gain '+(v>0?'up':v<0?'down':'')+'">'+winSign(v)+'</bdi>'}
  function tagFor(id){
    ratings();const r=entries.get(id);if(!r)return '';
@@ -109,6 +113,12 @@ const Club=(()=>{
    host.hidden=!html;host.innerHTML=html;
    const event=eventFor(gameId);
    m('returnCup').hidden=!event;
+   const next=event&&nextMine(event);
+   m('nextPersonal').hidden=!next;
+   if(next){
+     m('nextPersonal').innerHTML='بازی بعدی من · '+seatLabel(next.w==='me'?next.b:next.w)+icon('play');
+     m('nextPersonal').onclick=()=>play(event,next)
+   }
    m('again').hidden=!!event;
    if(event)m('returnCup').onclick=()=>{m('result').close();details(event)}
  }
@@ -180,11 +190,12 @@ const Club=(()=>{
  function ranking(){
    ratings();
    const rows=[...table.values()].sort((a,b)=>b.elo-a.elo||b.n-a.n);
-   openBox('ریتینگ بازیکنان','<div class="clubHint">امتیاز محلی هر بازیکن از ۱۵۰۰ شروع می‌شود. اختلاف ریتینگ، نتیجه و کیفیت حرکت‌ها روی تغییر امتیاز اثر دارند. پس از آنالیز کامل، دقت ثبت‌شده جای برآورد اولیه را می‌گیرد.</div><div class="scoreHead"><span>بازیکن</span><span>برد · مساوی · باخت</span><span>ریتینگ</span></div>'+rows.map((s,i)=>'<div class="scoreLine '+(s.key==='me'?'self':'')+'"><div>'+profileArt(s.key)+'<strong>'+seatLabel(s.key)+'</strong></div><bdi dir="rtl">'+[s.wins,s.draws,s.losses].map(fa).join(' · ')+'</bdi><div><bdi>'+fa(s.elo)+'</bdi>'+(s.n?deltaTag(s.change):'')+'</div></div>').join('')+'<p class="clubHint">این امتیاز فقط به بازی‌های همین برنامه مربوط است. ورود فایل PGN یا مرور دوبارهٔ مسابقه امتیاز را تغییر نمی‌دهد.</p>',profile)
+   openBox('ریتینگ بازیکنان','<div class="clubHint">ریتینگ اولیهٔ شخصیت‌ها از بازی با استاک‌فیش ۱۹ برآورد شده است. تو از ۱۵۰۰ شروع می‌کنی. نتیجه، اختلاف ریتینگ و کیفیت بازی روی تغییر امتیاز اثر دارند. <a href="calibration.html" target="_blank" rel="noopener">نتایج و دامنهٔ تخمین</a></div><div class="scoreHead"><span>بازیکن</span><span>برد · مساوی · باخت</span><span>ریتینگ</span></div>'+rows.map((s,i)=>'<div class="scoreLine '+(s.key==='me'?'self':'')+'"><div>'+profileArt(s.key)+'<div class="scoreName"><strong>'+seatLabel(s.key)+'</strong><small>شروع '+fa(seed(s.key))+'</small></div></div><bdi dir="rtl">'+[s.wins,s.draws,s.losses].map(fa).join(' · ')+'</bdi><div>'+eloBadge(s.key)+(s.n?deltaTag(s.change):'')+'</div></div>').join('')+'<p class="clubHint">این امتیاز فقط به بازی‌های همین برنامه مربوط است. ورود فایل PGN یا مرور دوبارهٔ مسابقه امتیاز را تغییر نمی‌دهد.</p>',profile)
  }
 
 
 // Annotated PGN uses standard numeric annotation glyphs and recursive variations.
+ const motifs={quietMate:'حرکت آرام با تهدید مات اجباری',decoy:'انحراف مدافع و مات اجباری',prelude:'زمینه‌سازی برای یک قربانی',combination:'ترکیب چندحرکتی برای برتری مهره'};
  const words={brilliant:['درخشان','!!',3],excellent:['عالی','!',1],best:['بهترین','',0],good:['خوب','',0],inaccuracy:['کم‌دقتی','?!',6],mistake:['اشتباه','?',2],blunder:['بلاندر','??',4]};
  const comment=value=>String(value??'').replace(/[{}\r\n]/g,' ').trim();
  const evaluation=n=>Math.abs(n)>15000?'#'+(n<0?'-':'')+(20000-Math.abs(n)):(n/100).toFixed(2);
@@ -193,7 +204,7 @@ const Club=(()=>{
   if(!record?.rows?.length||!g)return g?.pgn||'';
   const parsed=parseEntry(g),{tag,hist,root,score}=parsed;
   if(record.key!==root+'|'+hist.map(x=>x.uci).join(' '))return g.pgn;
-  const tags={...tag,Result:score,Annotator:'PYMN Web 8.0',PymnAnalysis:record.rows.length+'/'+hist.length};
+  const tags={...tag,Result:score,Annotator:'PYMN Web 8.1',PymnAnalysis:record.rows.length+'/'+hist.length};
   if(!tags.Event)tags.Event='PYMN';
   if(root!==init.fen()){tags.SetUp='1';tags.FEN=root}
   const opening=GamesPage.describe(root,hist,parsed.g).opening;
@@ -217,6 +228,7 @@ const Club=(()=>{
         (type?.[0]||'')+' '+(type?.[1]||''),'ارزیابی سفید '+evaluation(r.whiteBefore)+' → '+evaluation(r.whiteAfter),
         'افت '+r.cpl+' صدم پیاده','افت شانس برد '+r.loss+'٪','عمق '+r.depth,
         'پیشنهاد '+comment(r.suggestion),'ادامه '+comment(r.line));
+      if(Object.hasOwn(motifs,r.idea))notes.push(motifs[r.idea]);
       if(r.offer?.line)notes.push('پذیرش قربانی '+comment(r.offer.line))
     }
     if(notes.length)text+=' {'+notes.join(' · ')+'}';
@@ -248,6 +260,8 @@ const Club=(()=>{
  async function eventPgn(t,copy=false){
    const parts=[];
    for(const a of t.games){
+    const mid=Air.unfinished(t,a);
+    if(mid){parts.push(mid.trim());continue}
     const g=PymnLibrary.find(a.id);
     if(!g)continue;
     const r=g.report?await PymnLibrary.load(g.id):null;
@@ -257,6 +271,348 @@ const Club=(()=>{
    const file=parts.join('\n\n')+'\n';
    if(copy)clip(file,m('cupCopy'));else download(file,'tournament-'+t.id)
  }
+
+
+// developed by peymaan abedinpour peymaanabedinpour.ir
+// Only one side board computes at a time. Its workers and clocks never use the foreground game.
+ const personal=a=>a.w==='me'||a.b==='me';
+ const nextMine=t=>t?.games.filter(a=>personal(a)&&!ended(a)).sort((a,b)=>priority(b)-priority(a))[0];
+ const priority=a=>a.id===gameId&&mode==='play'?2:PymnLibrary.find(a.id)?.resume?1:0;
+ const Air=(()=>{
+   let liveBoard=null,viewing=null,reverseSide=false,follow=true,ply=0,stamp=0,lastPaint='',stopped=false;
+   let lease=null,owner=false,waiting=false,competing=false;
+   const active=()=>state?.events.find(x=>x.id===state.autoCup);
+   const eligible=(t,a)=>a&&!personal(a)&&!ended(a)&&!(mode==='play'&&gameId===a.id);
+   const next=t=>t?.games.find(a=>eligible(t,a)&&a.id===t.airId)||t?.games.find(a=>eligible(t,a)&&(t.boards?.[a.id]||PymnLibrary.find(a.id)?.resume))||t?.games.find(a=>eligible(t,a));
+   const duo=a=>seatLabel(a.w)+' <i>–</i> '+seatLabel(a.b);
+   const face=(a,c)=>profileArt(a[c])+'<b>'+seatLabel(a[c])+'</b>';
+   const sideName=k=>isGM(k)?'PYMN 7.1 - '+profiles[k][2]:k==='PYMN'?'PYMN 7.1':'pymn 6.4 - '+k;
+   const personalClock=()=>mode==='play'&&!pair;
+   function reconstruct(t,a){
+     const old=PymnLibrary.find(a.id)?.resume;
+     const saved=t.boards?.[a.id]||{moves:old?.moves?.slice()||[],clocks:old?.clocks?.slice()||[],date:old?.date||new Date().toLocaleDateString('sv-SE').replaceAll('-','.'),
+       left:old?{...old.left}:{w:t.minutes*60000,b:t.minutes*60000},start:{w:rating(a.w),b:rating(a.b)}};
+     const b=new Chess(),log=[];
+     for(let i=0;i<saved.moves.length;i++){
+       const u=saved.moves[i];log.push({...b.move(u),uci:u,afterClock:saved.clocks[i]})
+     }
+     return {t,a,s:saved,b,log,players:{},busy:false,serial:0,tries:0,started:0,ready:false,done:false,failed:false}
+   }
+   function checkpoint(z){
+     if(stopped||!z||z.done)return;
+     (z.t.boards??={})[z.a.id]=z.s;save()
+   }
+   function stop(z){
+     if(!z)return;
+     clearTimeout(z.timer);clearTimeout(z.deadline);z.serial++;z.busy=false;z.started=0;z.ready=false;
+     for(const w of Object.values(z.players))w.terminate();
+     z.players={}
+   }
+   function park(){
+     const z=liveBoard;if(!z)return;
+     stop(z);checkpoint(z);liveBoard=null
+   }
+   function acquire(){
+     if(!navigator.locks?.request){owner=true;return pump()}
+     if(waiting)return;
+     waiting=true;
+     navigator.locks.request('pymn-sideboard',{ifAvailable:true},async lock=>{
+       waiting=false;
+       if(!lock){competing=true;refresh();return}
+       if(stopped||!active())return;
+       competing=false;owner=true;
+       await new Promise(release=>{lease=release;pump()})
+     }).catch(()=>{waiting=false;owner=true;pump()})
+   }
+   function relinquish(){lease?.();lease=null;owner=false}
+   function activate(t,a=null,requested=false){
+     if(stopped||!t)return;
+     const x=eligible(t,a)?a:next(t);
+     if(!x)return;
+     if(liveBoard&&liveBoard.a.id!==x.id)park();
+     t.airId=x.id;state.autoCup=t.id;if(requested)t.hold=false;
+     save();pump()
+   }
+   function pump(){
+     if(stopped)return;
+     const t=active(),a=next(t);
+     if(!a){
+       if(t){delete t.airId;delete state.autoCup;save()}
+       park();relinquish();refresh();return
+     }
+     if(!owner){acquire();return}
+     if(liveBoard&&liveBoard.a.id===a.id)return refresh();
+     park();
+     const z=liveBoard=reconstruct(t,a);
+     t.airId=a.id;checkpoint(z);
+     if(m('castBox').open&&follow&&viewing?.t===t)viewing=z;
+     refresh();
+     if(!t.hold)load(z)
+   }
+   async function load(z){
+     if(stopped||z!==liveBoard||z.t.hold||z.done)return;
+     stop(z);
+     const key=z.serial;z.failed=false;
+     const current=()=>z===liveBoard&&key===z.serial&&!stopped;
+     const ready=new Set();
+     const problem=()=>{
+       if(!current())return;
+       stop(z);
+       if(++z.tries<=2){z.timer=setTimeout(()=>load(z),700);return}
+       z.failed=true;z.t.hold=true;checkpoint(z);refresh()
+     };
+     z.deadline=setTimeout(problem,45000);
+     for(const c of ['w','b']){
+       spawnPymn(z.tries===1?(pref.mode==='fast'?'js':'fast'):pref.mode,()=>{},isModel(z.a[c])).then(worker=>{
+         if(!current()){worker.terminate();return}
+         z.players[c]=worker;
+         worker.onerror=e=>{e.preventDefault();problem()};
+         worker.onmessage=({data:d})=>{
+           if(!current()||z.t.hold)return;
+           if(d.type==='error')return problem();
+           if(d.type==='ready'){
+             ready.add(c);
+             if(ready.size===2){
+               clearTimeout(z.deadline);z.ready=true;refresh();plan(z,125)
+             }
+             return
+           }
+           if(d.type!=='move'||!z.busy||z.step!==d.id||z.b.turn()!==c)return;
+           clearTimeout(z.deadline);z.busy=false;
+           const spent=Math.max(1,Number.isFinite(d.spent)?d.spent:performance.now()-z.started);
+           z.started=0;
+           if(z.s.left[c]<=spent){
+             z.s.left[c]=0;
+             const otherSide=other(c),canWin=z.b.board().flat().some(p=>p&&p.color===otherSide&&p.type!=='k')&&!z.b.isInsufficientMaterial();
+             return finishBoard(z,canWin?otherSide:null,'پایان زمان '+colorFa(c))
+           }
+           let step;
+           try{step=z.b.move(d.uci)}catch{return problem()}
+           z.tries=0;z.s.left[c]-=spent;
+           z.log.push({...step,uci:d.uci,afterClock:z.s.left[c]});
+           z.s.moves.push(d.uci);z.s.clocks.push(z.s.left[c]);
+           if(z.b.isCheckmate())return finishBoard(z,c,'کیش‌ومات · برد '+seatName(z.a[c]));
+           const drawn=z.b.isStalemate()?'پات':z.b.isThreefoldRepetition()?'تکرار سه‌باره':z.b.isInsufficientMaterial()?'کمبود مهره':z.b.isDrawByFiftyMoves()?'قانون پنجاه حرکت':'';
+           if(drawn)return finishBoard(z,null,'تساوی · '+drawn);
+           checkpoint(z);refresh();plan(z,210)
+         }
+       }).catch(problem)
+     }
+   }
+   function plan(z,ms){
+     clearTimeout(z.timer);
+     z.timer=setTimeout(()=>{
+       if(z!==liveBoard||!z.ready||z.busy||z.t.hold||stopped)return;
+       const c=z.b.turn(),rival=z.a[other(c)];
+       z.step=++stamp;z.busy=true;z.started=performance.now();
+       z.players[c].postMessage({id:z.step,style:z.a[c],versus:isGM(rival)?rival:'Auto',moves:z.s.moves,...z.s.left});
+       const check=()=>{
+         if(!z.busy||z!==liveBoard||stopped)return;
+         if(document.hidden){z.deadline=setTimeout(check,15000);return}
+         if(++z.tries>2){z.t.hold=true;z.failed=true;stop(z);checkpoint(z);refresh();return}
+         load(z)
+       };
+       z.deadline=setTimeout(check,Math.max(16000,Math.min(90000,z.s.left[c]+5000)))
+     },ms)
+   }
+   function pgn(z){
+     const {t,a,s,log}=z,b=new Chess(),score=z.result||'*';
+     b.header('Event',t.name,'Site','Local','Date',s.date,'Round',String(a.round),'White',sideName(a.w),'Black',sideName(a.b),
+     'Result',score,'WhiteElo',String(s.start.w),'BlackElo',String(s.start.b),'WhiteType','program','BlackType','program',
+     'TimeControl',String(t.minutes*60),'PlyCount',String(log.length),'PymnCharacter',a.w+' vs '+a.b,'PymnTakeback','off',
+     'PymnTournament',t.id,'Termination',score==='*'?'unterminated':z.reason?.includes('زمان')?'time forfeit':'normal');
+     const head=b.pgn().split(/\r?\n/).filter(x=>x.startsWith('[')).join('\n');
+     const digits=(n,k=2)=>String(n).padStart(k,'0');
+     const san=log.map((mv,i)=>{
+       const n=Math.floor(mv.afterClock||0);
+       return (i&&i%6===0?'\n':'')+(i%2===0?(1+(i>>1))+'. ':'')+mv.san+(mv.afterClock==null?'':' {[%clk 0:'+digits(Math.floor(n/60000))+':'+digits(Math.floor(n/1000)%60)+'.'+digits(n%1000,3)+']}')
+     });
+     return head+'\n\n'+san.join(' ')+' '+score+'\n'
+   }
+   function unfinished(t,a){
+     if(!t.boards?.[a.id]||ended(a))return '';
+     const z=liveBoard?.a===a?liveBoard:reconstruct(t,a);
+     return z.log.length?pgn(z):''
+   }
+   function finishBoard(z,winner,why){
+     if(liveBoard!==z||z.done||stopped)return;
+     z.done=true;stop(z);
+     const {a,t,s,b,log}=z;
+     z.result=winner?(winner==='w'?'1-0':'0-1'):'1/2-1/2';z.reason=why;
+     const entry={id:a.id,when:Date.now(),eventId:t.id,round:a.round,reason:why,style:'',userSide:'',side:'w',rated:{w:a.w,b:a.b},score:z.result,plies:log.length,minutes:t.minutes,left:{...s.left},pgn:pgn(z),card:GamesPage.describe(init.fen(),log,b)};
+     PymnLibrary.archive(entry);
+     delete t.boards[a.id];delete t.airId;liveBoard=null;save();
+     players();GamesPage.refresh();
+     const shown=m('clubBox').open&&m('clubBox').classList.contains('tournament');
+     if(shown){
+       const y=m('clubContent').scrollTop;
+       if(m('cupContent')&&displayed===t.id)details(t,m('clubBox').querySelector('[data-cup-tab][aria-pressed="true"]')?.dataset.cupTab);
+       else if(m('makeCup'))cupHome();
+       m('clubContent').scrollTop=y
+     }
+     refresh();
+     if(!assessing&&mode!=='play'&&!Studio.shown())assess(entry,init.fen(),log);
+     setTimeout(()=>{if(!stopped&&active()===t&&!liveBoard)pump()},1100)
+   }
+   function toggle(){
+     const z=liveBoard;if(!z||z.done)return;
+     z.t.hold=!z.t.hold;
+     if(z.t.hold)stop(z);else{z.tries=0;load(z)}
+     checkpoint(z);refresh()
+   }
+
+
+   function refresh(){
+     if(!state||stopped)return;
+     const z=liveBoard,t=active(),a=z?.a||next(t);
+     const hot=!!z&&!z.t.hold&&!z.done;
+     for(const id of ['watchHome','watchShelf','watchSide']){
+       const bt=m(id);bt.hidden=!a;
+       if(!a)continue;
+       const html='<span class="airLamp '+(hot?'hot':'')+'"></span>'+(id==='watchSide'?'':('<span class="airNames">'+duo(a)+'</span>'))+'<b>'+(competing?'تب دیگر':hot?'تماشای زنده':'ادامهٔ پخش')+'</b>';
+       if(bt._content!==html){bt.innerHTML=html;bt._content=html}
+       bt.title=seatName(a.w)+' · '+seatName(a.b);
+     }
+     m('parallelBar').hidden=!a&&m('liveCompetition').hidden;
+     const card=m('sideCard');
+     if(card){
+       const tour=state.events.find(t=>t.id===displayed),current=next(tour);
+       card.hidden=!current;
+       if(current){
+         const running=current.id===z?.a.id,stored=tour.boards?.[current.id];
+         const last=running?z.log.at(-1)?.san:'';
+         const html='<span><small><i class="airLamp '+(running&&hot?'hot':'')+'"></i>'+(running?(hot?'در حال پخش':'مکث'):'مسابقهٔ جانبی')+' · دور '+fa(current.round)+'</small><b>'+duo(current)+'</b></span><span><bdi dir="ltr">'+(last?esc(last):'')+'</bdi><strong>'+(running?'تماشا':stored?'ادامه':'پخش')+icon('play')+'</strong></span>';
+         if(card._content!==html){card.innerHTML=html;card._content=html}
+         card.onclick=()=>watch(tour,current);
+       }
+       for(const f of q('[data-air-game]',m('clubBox'))){
+         const active=f.dataset.airGame===z?.a.id;
+         f.classList.toggle('nowPlaying',active);
+         f.querySelector('bdi').textContent=active?(hot?'زنده':'مکث'):'در صف'
+       }
+       if(tour?.boards&&Object.values(tour.boards).some(s=>s.moves?.length)){
+        m('cupDownload').disabled=false;m('cupCopy').disabled=false
+       }
+     }
+     if(m('castBox').open&&viewing)paint()
+   }
+   function watch(t=active(),a=next(t)){
+     if(!t||!a)return;
+     if(liveBoard&&liveBoard.a.id!==a.id&&!confirm('مسابقهٔ در حال پخش ذخیره شود و این بازی جای آن را بگیرد؟'))return;
+     if(liveBoard?.a.id!==a.id)activate(t,a,true);
+     function open(){
+       const z=liveBoard;
+       if(!z||z.a.id!==a.id){toast(competing?'مسابقه در تب دیگری در جریان است.':'هنوز مسابقه‌ای شروع نشده است.');return}
+       viewing=z;follow=true;reverseSide=false;lastPaint='';
+       if(!m('castBox').open)show('castBox');
+       paint()
+     }
+     if(liveBoard?.a.id===a.id)open();else setTimeout(open,220)
+   }
+   function clockAt(z,c){
+     if(ply<z.log.length){
+       for(let i=ply-1;i>=0;i--)if(z.log[i].color===c)return z.log[i].afterClock??z.t.minutes*60000;
+       return z.t.minutes*60000
+     }
+     return Math.max(0,z.s.left[c]-(z.busy&&z.b.turn()===c?Math.max(0,performance.now()-z.started):0))
+   }
+   function clocks(){
+     if(!viewing||!m('castBox').open)return;
+     for(const id of ['airTop','airBottom']){
+       const row=m(id),side=row.dataset.side,label=clockText(clockAt(viewing,side));
+       if(row.lastChild&&row.lastChild.textContent!==label)row.lastChild.textContent=label
+     }
+     const back=m('castBack'),own=personalClock();
+     const label=own?'بازگشت به بازی من · '+(game.turn()===human?'نوبت شما':'نوبت حریف')+'  '+clockText(timeLeft(human)):'بستن پخش';
+     if(back.textContent!==label)back.textContent=label;
+     back.classList.toggle('urgent',own&&game.turn()===human)
+   }
+   function paint(){
+     const z=viewing,{t,a,s,log}=z,total=log.length;
+     ply=follow?total:Math.min(ply,total);
+     const current=ply===total,step=log[ply-1];
+     const label=!current?'مرور':z.done?'پایان':t.hold?'مکث':z.ready?'زنده':'آماده‌سازی';
+     m('airTitle').textContent=t.name+' · دور '+fa(a.round);
+     m('airState').textContent=label;m('airState').classList.toggle('hot',label==='زنده');
+     const key=[a.id,reverseSide,ply].join('.');
+     if(lastPaint!==key){
+       const animate=lastPaint===[a.id,reverseSide,ply-1].join('.');
+       lastPaint=key;
+       const b=current?z.b:new Chess(step?.after||init.fen()),grid=m('airGrid'),check=b.isCheck();
+       if(!grid.childElementCount)for(let k=0;k<64;k++)grid.append(el('span','airSquare'+(((k>>3)+(k%8))%2?' darkSq':'')));
+       for(let k=0;k<64;k++){
+         const j=reverseSide?63-k:k,cell=grid.children[k],sq=qname(j%8,j>>3),pc=b.get(sq);
+         cell.classList.toggle('lastAir',sq===step?.to||sq===step?.from);
+         cell.classList.toggle('airCheck',check&&pc?.type==='k'&&pc.color===b.turn());
+         const x=pc?pc.color+pc.type:'';
+         if(cell.dataset.pc!==x||cell.dataset.sq!==sq){
+           cell.dataset.pc=x;cell.dataset.sq=sq;
+           cell.innerHTML=(pc?piece(pc.type,pc.color):'')+(k%8===0?'<em>'+sq[1]+'</em>':'')+(k>55?'<i>'+sq[0]+'</i>':'')
+         }
+         if(animate&&sq===step?.to&&pc&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+           const sign=reverseSide?-100:100;
+           const dx=(abc.indexOf(step.from[0])-abc.indexOf(step.to[0]))*sign,dy=(Number(step.to[1])-Number(step.from[1]))*sign;
+           cell.querySelector('svg')?.animate?.([{transform:'translate('+dx+'%,'+dy+'%)'},{transform:'translate(0,0)'}],{duration:186,easing:'cubic-bezier(.2,.72,.33,1)'})
+         }
+       }
+       grid.dataset.fen=b.fen();grid.setAttribute('aria-label','مسابقهٔ '+seatName(a.w)+' و '+seatName(a.b)+' · '+(step?.san||'شروع بازی'))
+     }
+     for(const id of ['airTop','airBottom']){
+       const row=m(id),c=(id==='airTop')!==reverseSide?'b':'w';
+       if(row.dataset.seat!==a[c]||row.dataset.side!==c){
+         row.dataset.side=c;row.dataset.seat=a[c];
+         row.innerHTML='<i class="colorDot '+c+'"></i>'+face(a,c)+'<small>'+fa(s.start[c])+'</small><bdi dir="ltr"></bdi>'
+       }
+       row.classList.toggle('activeTurn',!z.done&&current&&z.b.turn()===c&&!t.hold)
+     }
+     const rail=m('airTrack');
+     if(rail.dataset.game!==a.id){rail.replaceChildren();rail.dataset.game=a.id;rail.scrollLeft=0}
+     for(let i=rail.childElementCount;i<total;i++){
+       const bt=el('button','',(i%2?'':(1+(i>>1))+'. ')+log[i].san);bt.onclick=()=>seek(i+1);rail.append(bt)
+     }
+     rail.querySelector('.selected')?.classList.remove('selected');
+     const bt=rail.children[ply-1];
+     if(bt){bt.classList.add('selected');rail.scrollLeft=bt.offsetLeft-rail.clientWidth*.5+bt.offsetWidth/2}
+     m('castPrev').disabled=!ply;m('castNext').disabled=current;
+     m('castLive').textContent=!current?'بازگشت به زنده':z.done?'پایان':t.hold?'مکث':'زنده';
+     m('castLive').disabled=current&&!z.done;
+     m('castHold').disabled=z.done||z!==liveBoard;
+     m('castHold').innerHTML=t.hold?icon('play'):'<svg class="icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></svg>';
+     m('castHold').setAttribute('aria-label',t.hold?'ادامهٔ مسابقه':'مکث مسابقه');
+     m('castHold').title=m('castHold').getAttribute('aria-label');
+     m('airCaption').textContent=z.failed?'بارگذاری ناموفق بود. برای تلاش دوباره روی ادامه بزن.':z.done?z.reason+' · '+z.result:!current?'در حال مرور · '+fa(ply)+' از '+fa(total)+' نیم‌حرکت':t.hold?'مسابقه را متوقف کرده‌ای.':!z.ready?'در حال آماده‌سازی بازیکنان…':personalClock()?'ساعت بازی خودت در حال اجراست.':'با بستن پخش، بازی در پس‌زمینه ادامه دارد.';
+     clocks()
+   }
+   function seek(target){
+     if(!viewing)return;
+     ply=Math.max(0,Math.min(target,viewing.log.length));follow=ply===viewing.log.length;paint()
+   }
+   function boot(){
+     for(const id of ['watchHome','watchShelf','watchSide'])btn(id,()=>watch());
+     btn('castFlip',()=>{reverseSide=!reverseSide;paint()});
+     btn('castNext',()=>seek(ply+1));btn('castPrev',()=>seek(ply-1));
+     btn('castLive',()=>{if(liveBoard&&liveBoard!==viewing)viewing=liveBoard;seek(Infinity)});
+     btn('castHold',toggle);btn('castClose',()=>m('castBox').close());
+     btn('castBack',()=>{m('castBox').close();if(personalClock()){closeBox();GamesPage.leave('game');window.scrollTo(0,0)}});
+     let timer=0;
+     m('castBox').addEventListener('close',()=>{if(!m('castBox').open){viewing=null;clearInterval(timer);timer=0}});
+     m('castBox').addEventListener('toggle',()=>{if(m('castBox').open&&!timer)timer=setInterval(clocks,140)});
+     window.addEventListener('pagehide',()=>{park();relinquish()});
+     window.addEventListener('pageshow',e=>{if(e.persisted&&!stopped)pump()});
+     document.addEventListener('visibilitychange',()=>{
+       if(!document.hidden&&!stopped){
+         if(competing||!liveBoard&&active())pump();
+         if(liveBoard&&!liveBoard.busy&&liveBoard.ready&&!liveBoard.t.hold)plan(liveBoard,90);
+         refresh()
+       }
+     });
+     if(active())pump();
+     else if(live&&!pair&&mode==='play')activate(live.event)
+   }
+   function suspend(){stopped=true;park();relinquish()}
+   function restore(){stopped=false;pump()}
+   return {boot,watch,refresh,activate,unfinished,next,suspend,restore,active}
+ })();
 
 
 // Round-robin schedule. The local player is optional. IDs link back to the ordinary game history.
@@ -299,7 +655,7 @@ const Club=(()=>{
  }
  function cupHome(){
    displayed=null;
-   if(mode==='play'&&pair&&!paused)pauseMatch(true);
+
    const active=state.events.filter(t=>progress(t)<t.games.length),previous=state.events.filter(t=>progress(t)===t.games.length);
    function group(rows,heading){
     if(!rows.length)return '';
@@ -315,13 +671,13 @@ const Club=(()=>{
  function createCup(){
    draft={name:'جام '+fa(state.events.length+1),minutes:pref.minutes,color:'r',user:true,selected:new Set(['Fischer','Tal'])};
    const choose=(key,label,row)=>'<div class="clubField" id="field-'+key+'"><b>'+label+'</b><div class="segments">'+row.map(([v,name])=>'<button type="button" data-'+key+'="'+v+'">'+name+'</button>').join('')+'</div></div>';
-   const roster=list=>'<div class="roster">'+list.map(k=>'<button data-seat="'+k+'">'+profileArt(k)+'<span>'+seatLabel(k)+'<small>'+fa(rating(k))+'</small></span><i>'+icon('check')+'</i></button>').join('')+'</div>';
+   const roster=list=>'<div class="roster">'+list.map(k=>'<button data-seat="'+k+'">'+profileArt(k)+'<span>'+seatLabel(k)+''+eloBadge(k)+'</span><i>'+icon('check')+'</i></button>').join('')+'</div>';
    openBox('تورنومنت تازه','<label class="clubField"><b>نام تورنومنت</b><input autocomplete="off" maxlength="35" id="cupName" value="'+esc(draft.name)+'"></label>'+
      choose('minutes','زمان هر بازیکن · دقیقه',[[1,'۱'],[3,'۳'],[5,'۵'],[10,'۱۰']])+
      choose('user','حضور شما',[['yes','بازی می‌کنم'],['no','فقط تماشا']])+
      choose('color','رنگ من در هر بازی',[['w','سفید'],['b','سیاه'],['r','تصادفی']])+
      '<h3 class="groupHeading">استادبزرگ‌ها</h3>'+roster(grandmasters)+'<h3 class="groupHeading">موتورها و سبک‌ها</h3>'+roster(['PYMN',...Object.keys(styles)])+
-     '<p class="clubHint">مسابقهٔ دوره‌ای است. هر دو بازیکن یک بار با هم بازی می‌کنند. رنگ تصادفی برای هر بازی شما جداگانه تعیین می‌شود.</p><div class="stickyFoot"><span id="cupSize"></span><button id="createCup" class="primary">قرعه‌کشی و ساخت</button></div>',cupHome,'tournament');
+     '<p class="clubHint">هر دو بازیکن یک بار با هم بازی می‌کنند. بازی‌های تو پشت‌سرهم در دسترس‌اند. یک بازی دیگر هم‌زمان در پس‌زمینه اجرا می‌شود و تماشای آن اختیاری است.</p><div class="stickyFoot"><span id="cupSize"></span><button id="createCup" class="primary">قرعه‌کشی و ساخت</button></div>',cupHome,'tournament');
    const rebuild=()=>{
     for(const k of ['minutes','user','color','seat'])q('[data-'+k+']',m('clubBox')).forEach(b=>{
      const v=b.dataset[k],selected=k==='seat'?draft.selected.has(v):k==='user'?(v==='yes')===draft.user:String(draft[k])===v;
@@ -343,23 +699,28 @@ const Club=(()=>{
     if(draft.user)roster.unshift('me');
     if(roster.length<2)return;
     const event={id,name:fmt(m('cupName').value)||draft.name,minutes:draft.minutes,seats:roster,color:draft.color,created:Date.now(),games:makeRounds(roster,draft.color,id)};
-    state.events.unshift(event);save();details(event)
+    state.events.unshift(event);save();Air.activate(event);details(event)
    })
  }
  function details(t,tab){
    if(!t)return cupHome();
    displayed=t.id;
    const order=standings(t),n=progress(t),total=t.games.length,first=order[0];
-   const pending=t.games.filter(a=>!ended(a)),next=pending.find(a=>a.id===gameId&&mode==='play')||pending.find(a=>PymnLibrary.find(a.id)?.resume)||pending[0];
+   const next=nextMine(t),side=Air.next(t);
+   const same=next?.id===gameId&&mode==='play';
+   const title=next?(same||PymnLibrary.find(next.id)?.resume?'ادامهٔ بازی من':'بازی بعدی من')+' · '+seatLabel(next.w==='me'?next.b:next.w):'';
    const winners=order.filter(x=>x.points===first.points&&x.sb===first.sb&&x.wins===first.wins);
-   const summary=next?fa(n)+' از '+fa(total)+' بازی':('قهرمان'+(winners.length>1?'ان مشترک':'')+' · '+winners.map(s=>seatLabel(s.key)).join('، '));
+   const summary=n<total?fa(n)+' از '+fa(total)+' بازی':('قهرمان'+(winners.length>1?'ان مشترک':'')+' · '+winners.map(s=>seatLabel(s.key)).join('، '));
    const slots=order.map((s,i)=>'<div class="standing '+(s.key==='me'?'self':'')+'"><span>'+fa(i+1)+'</span><span>'+profileArt(s.key)+'<b>'+seatLabel(s.key)+'</b></span><bdi>'+fa(s.played)+'</bdi><bdi dir="rtl">'+[s.wins,s.draws,s.losses].map(fa).join(' · ')+'</bdi><strong>'+fa(s.points)+'</strong></div>').join('');
    if(!tab)tab='rank';
    openBox(t.name,'<div class="cupTop"><div>'+badge(fa(t.minutes)+' دقیقه')+badge(fa(t.seats.length)+' بازیکن')+'</div><div>'+button('cupDownload','PGN',icon('down'))+button('cupCopy','کپی',icon('copy'))+'</div></div>'+
     '<div class="cupStatus">'+cup()+summary+'</div><div class="cupMeter"><i style="width:'+100*n/total+'%"></i></div>'+
-    (next?'<button id="nextCup" class="full primary">'+(next.w==='me'||next.b==='me'?'بازی':'تماشا')+' · '+seatLabel(next.w)+' و '+seatLabel(next.b)+icon('play')+'</button>':'')+
+    (next?'<button id="nextCup" class="full primary">'+title+icon('play')+'</button>':side&&t.seats.includes('me')?'<p class="clubHint personalDone">بازی‌های تو تمام شده‌اند. می‌توانی از جدول خارج شوی و بعداً نتیجه را ببینی.</p>':'')+
+    '<button id="sideCard" type="button" hidden></button>'+
+    (side&&Air.active()!==t?'<button id="startSide" class="full">اجرای بازی‌ها در پس‌زمینه</button>':'')+
     '<div class="segments cupTabs">'+[['rank','جدول'],['games','بازی‌ها'],['plan','برنامه']].map(([k,v])=>'<button data-cup-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+v+'</button>').join('')+'</div><div id="cupContent"></div>',cupHome,'tournament');
-   const wrap=m('cupContent'),has=t.games.some(a=>PymnLibrary.find(a.id));
+   const wrap=m('cupContent'),has=t.games.some(a=>PymnLibrary.find(a.id)||t.boards?.[a.id]?.moves?.length);
+   if(m('startSide'))btn('startSide',()=>{Air.activate(t,side,true);details(t,tab)});
    m('cupDownload').disabled=m('cupCopy').disabled=!has;
    btn('cupDownload',()=>eventPgn(t));btn('cupCopy',()=>eventPgn(t,true));
    if(next)btn('nextCup',()=>play(t,next));
@@ -378,14 +739,17 @@ const Club=(()=>{
     for(const a of t.games){
      if(round!==a.round)wrap.append(el('h3','groupHeading','دور '+fa(round=a.round)));
      const row=el('button','fixture');
+     if(!ended(a)&&!personal(a))row.dataset.airGame=a.id;
      const text=ended(a)?scoreOf(a):a.id===gameId&&mode==='play'||PymnLibrary.find(a.id)?.resume?'ادامه':a.w==='me'||a.b==='me'?'بازی':'تماشا';
      row.innerHTML='<span><i class="colorDot w"></i>'+seatLabel(a.w)+'</span><span><i class="colorDot b"></i>'+seatLabel(a.b)+'</span><bdi>'+text+'</bdi>';
      row.onclick=()=>ended(a)?loadEntry(PymnLibrary.find(a.id)):play(t,a);wrap.append(row)
     }
    }
+   Air.refresh()
  }
  function play(t,a){
-   if(ended(a))return;
+   if(!a||ended(a))return;
+   if(!personal(a)&&!(mode==='play'&&a.id===gameId))return Air.watch(t,a);
    if(mode==='play'){
     if(a.id===gameId){closeBox();GamesPage.leave('game');return}
     if(!confirm('بازی جاری ذخیره شود و مسابقهٔ انتخاب‌شده شروع شود؟'))return;
@@ -407,7 +771,7 @@ const Club=(()=>{
     view=moves.length;remaining={...old.left};gameDate=old.date;reverse=!!old.reverse;sourceInfo=old.sourceInfo||null
    }
    if(workerKey!==lineup().join('/')||!worker)mkWorker();
-   turnStart=readied?now():0;draw();snapshot();sound('start');think();window.scrollTo(0,0)
+   Air.activate(t);turnStart=readied?now():0;draw();snapshot();sound('start');think();window.scrollTo(0,0)
  }
  function exitLive(){
    if(!live||mode!=='play')return false;
@@ -423,8 +787,33 @@ const Club=(()=>{
      const button=el('button','cupReturn');button.innerHTML=cup()+esc(event.name)+back();
      button.onclick=()=>details(event);card.append(button);
    }
-   const z=tagFor(g.id);
-   if(z){const node=el('div','pastElo');node.innerHTML=z;card.querySelector('.summaryGame').append(node)}
+   ratings();
+   const ratingInfo=entries.get(g.id);
+   const summary=card.querySelector('.summaryGame');
+   const top=summary.querySelector('.gameTop');
+   const facts=summary.querySelector('.gameFacts'),flags=summary.querySelector('.gameFlags');
+   const detail=el('span','openingInfo'),line=summary.querySelector('.openingLine');
+   const bottom=el('span','cardMeta');
+   detail.append(line,summary.querySelector('.fullLine'));
+   const grid=card.querySelector('.openGame');
+   grid.prepend(top);
+   bottom.append(flags,facts);
+   grid.append(detail,bottom);
+   for(const c of ['w','b']){
+     const row=summary.querySelector('.name-'+c),name=row.querySelector('bdi'),bot=row.querySelector('.engineChip');
+     name.title=name.textContent;
+     if(bot){
+       bot.title='موتور';bot.setAttribute('aria-label','موتور');
+       bot.replaceChildren(fr(icon('cpu')));
+       name.after(bot)
+     }
+     if(ratingInfo){
+       const d=c==='w'?ratingInfo.delta:-ratingInfo.delta;
+       const tag=el('span','lineRating');
+       tag.innerHTML='<bdi class="eloBadge" dir="ltr">'+fa(ratingInfo[c])+'</bdi>'+deltaTag(d);
+       row.append(tag)
+     }
+   }
  }
  function fr(html){const t=el('span');t.innerHTML=html;return t.firstElementChild}
  function addTags(g){
@@ -445,7 +834,7 @@ const Club=(()=>{
    b.title=profileName()+' · '+fa(rating('me'));b.setAttribute('aria-label','پروفایل '+b.title)
  }
  function profile(){
-   if(pair&&mode==='play'&&!paused)pauseMatch(true);
+
    ratings();const me=table.get('me');selected=state.profile.avatar;
    openBox('پروفایل من','<div class="identity"><div id="portrait">'+avatar(selected)+'</div><div><b>'+seatLabel('me')+'</b><span>'+fa(me.n)+' بازی امتیازی</span></div><div class="mainElo"><small>ریتینگ محلی</small><strong>'+fa(me.elo)+'</strong>'+deltaTag(me.change)+'</div></div>'+
     '<div class="myNumbers">'+['برد','مساوی','باخت'].map((s,i)=>'<div>'+s+'<b>'+fa([me.wins,me.draws,me.losses][i])+'</b></div>').join('')+'</div>'+
@@ -481,6 +870,16 @@ const Club=(()=>{
      const key=[a.w,a.b].sort().join('/');check(!pairs.has(key));pairs.add(key);
      matches.set(a.id,t.id)
     }
+   }
+   check(!c.autoCup||known.has(c.autoCup));
+   for(const t of c.events){
+     if(t.airId)check(matches.get(t.airId)===t.id);
+     if(t.boards)for(const [id,v] of Object.entries(t.boards)){
+       const a=t.games.find(x=>x.id===id);check(a&&!personal(a)&&v&&Array.isArray(v.moves)&&Array.isArray(v.clocks)&&v.moves.length===v.clocks.length&&v.moves.length<2500&&typeof v.date==='string');
+       check(['w','b'].every(c=>Number.isFinite(v.start?.[c])&&Number.isFinite(v.left?.[c])&&v.left[c]>=0));
+       const test=new Chess();for(const mv of v.moves){check(typeof mv==='string'&&/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(mv));test.move(mv)}
+       check(!test.isGameOver()&&v.clocks.every(n=>n===null||Number.isFinite(n)))
+     }
    }
    function validState(st){
     if(st===null)return;
@@ -536,10 +935,10 @@ const Club=(()=>{
    btn('acceptData',async()=>{
     m('acceptData').disabled=true;
     try{
-     assessing?.close();Studio.suspend();
+     Air.suspend();assessing?.close();Studio.suspend();
      await PymnLibrary.replace(data);
      history.replaceState(null,'',location.pathname+location.search);location.reload()
-    }catch(e){m('backupState').textContent=e.message||'تغییر ذخیره نشد.';m('acceptData').disabled=false}
+    }catch(e){Air.restore();m('backupState').textContent=e.message||'تغییر ذخیره نشد.';m('acceptData').disabled=false}
    })
  }
  function backupPage(){
@@ -586,7 +985,7 @@ const Club=(()=>{
    btn('install',()=>installGuide(false));
    btn('liveCompetition',()=>{
      const t=eventFor(gameId);
-     if(t){if(pair&&mode==='play')pauseMatch(true);details(t)}
+     if(t)details(t)
    });
  }
  function ready(){
@@ -594,18 +993,18 @@ const Club=(()=>{
      if(mode==='setup'&&!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone&&!GamesPage.open())installGuide(true);
      else{state.guided=true;save()}
    }
-   if(mode==='end')resultRating()
+   Air.boot();Air.refresh();if(mode==='end')resultRating()
  }
  function refreshGame(){
    if(!state)return;
    const t=live?.event||(mode==='end'&&eventFor(gameId));
-   m('liveCompetition').hidden=!t;
+   m('liveCompetition').hidden=!t;m('parallelBar').hidden=!t&&m('watchSide').hidden;
    if(t)m('liveCompetition').innerHTML=cup()+esc(t.name)+' · دور '+fa(t.games.find(a=>a.id===gameId)?.round);
    if(live&&mode==='play')m('restart').innerHTML=icon('return-clock')+'ذخیره و خروج';
    if(mode==='end'&&t)m('rematch').textContent='بازی جدید'
  }
  function stop(){live=null;assessing?.close();assessing=null}
  function continueMatch(g){const t=eventFor(g.id);if(t)play(t,t.games.find(x=>x.id===g.id))}
- return {init:initClub,ready,players,stop,profileName,profileArt,rating,annotated,updateStudy,fullReview,afterFinish,entryMeta,refreshGame,decorate,exitLive,findLive,addTags,continueMatch,eventFor,standings,makeRounds,validate,ranking,installGuide,details}
+ return {seed,eloBadge,init:initClub,ready,players,stop,profileName,profileArt,rating,annotated,updateStudy,fullReview,afterFinish,entryMeta,refreshGame,decorate,exitLive,findLive,addTags,continueMatch,eventFor,standings,makeRounds,validate,ranking,installGuide,details}
 })();
 

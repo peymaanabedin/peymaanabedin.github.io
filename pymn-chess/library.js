@@ -346,7 +346,7 @@ const GamesPage=(()=>{
  function setFilter(next,top=true){filter=next;drawList();if(top)window.scrollTo(0,0)}
  function enter(){
   if(open()||!PymnLibrary.ready)return;
-  if(pair&&mode==='play')pauseMatch(true);
+
   const fromPage=location.hash==='#games';
   if(!fromPage)try{window.history.pushState({pymnShelf:true},'','#games')}catch{location.hash='games'}
   pauseReplay();Studio.suspend();KingScene.cancel();cleanDrag();
@@ -406,6 +406,6 @@ const GamesPage=(()=>{
   window.addEventListener('pageshow',e=>{if(e.persisted)route()});
   route()
  }
- return {open,enter,leave,bindPage,describe,row,gameMeta}
+ return {open,enter,leave,bindPage,describe,row,gameMeta,refresh:()=>{if(open())drawList()}}
 })();
 

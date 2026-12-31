@@ -328,6 +328,21 @@ const Studio=(()=>{
       toast('آنالیز کامل نشد. برای ادامه دوباره تلاش کن.')
     }
   }
+  // developed by peymaan abedinpour peymaanabedinpour.ir
+  // The suggestion is from the position before the played move.
+  function alternative(r){
+    if(!open||!['mistake','inaccuracy','blunder'].includes(r.grade)||
+       !/^[a-h][1-8][a-h][1-8][nbrq]?$/.test(r.best)||r.best===r.uci)return '';
+    const from=r.best.slice(0,2),to=r.best.slice(2,4);
+    const cell=(sq,dest)=>{
+      const i=posIndex(sq),x=(i%8)*100,y=Math.floor(i/8)*100;
+      return '<rect data-hint="'+sq+'" x="'+(x+3)+'" y="'+(y+3)+'" width="94" height="94" rx="8" fill="#00b68b" fill-opacity="'+(dest?'.29':'.14')+'" stroke="#00795b" stroke-width="4"/>'+
+             '<rect x="'+(x+6)+'" y="'+(y+6)+'" width="88" height="88" rx="6" fill="none" stroke="#dbfff0" stroke-opacity=".8" stroke-width="1.8"/>'
+    };
+    return '<g data-best="'+r.best+'">'+cell(from,false)+cell(to,true)+arrow(from,to)+'</g>'
+  }
+
+
   function arrow(from,to){
     const point=s=>{const i=posIndex(s);return [(i%8)*100+50,Math.floor(i/8)*100+50]};
     const [x,y]=point(from),[a,b]=point(to),len=Math.hypot(a-x,b-y);
@@ -346,7 +361,7 @@ const Studio=(()=>{
         (!open&&!keySet.includes(r.grade))){removeMark();return}
     const alt=preview?.last,target=alt?alt.to:r.uci.slice(2,4),p=posIndex(target);
     const grade=alt?'best':r.grade;
-    const key=[gameId,r.ply,p,grade,alt?.from,preview?.step].join('.');
+    const key=[gameId,open,reverse,r.ply,p,grade,r.best,alt?.from,preview?.step].join('.');
     if(key===badgeKey&&!mark.hidden)return;
     removeMark();badgeKey=key;
     mark.dataset.grade=grade;mark.hidden=false;
@@ -360,7 +375,7 @@ const Studio=(()=>{
     if(grade==='brilliant'){
       marked=squares[p];marked.classList.add('gemSquare')
     }
-    if(alt)$('studyArrow').innerHTML=arrow(alt.from,alt.to)
+    $('studyArrow').innerHTML=alt?arrow(alt.from,alt.to):alternative(r)
   }
   function setTab(){
     const t=$('tabGlide'),host=t.parentElement,selected=host.querySelector('[aria-pressed="true"]');
@@ -391,8 +406,10 @@ const Studio=(()=>{
     const text=tag('div','hint','');
     if(hasOffer){
       text.append((r.offer.ignored?'نادیده گرفتن تهدید علیه ':r.offer.indirect?'قربانی غیرمستقیم ':'قربانی ')+nameOf[r.offer.type]+' در ',tag('bdi','',r.offer.loose),' · اگر حریف ',tag('bdi','',r.offer.san),' بازی کند')
+    }else if(r.idea&&r.grade==='brilliant'){
+      text.textContent=({quietMate:'حرکت آرام با تهدید مات اجباری',decoy:'انحراف مدافع و مات اجباری',prelude:'زمینه‌سازی برای یک قربانی',combination:'ترکیب چندحرکتی برای برتری مهره'})[r.idea]||'ترکیب تاکتیکی'
     }else if(different){
-      text.append('پیشنهاد موتور ',tag('bdi','alternative',r.suggestion));
+      text.append('بهترین حرکت ',tag('bdi','alternative',r.suggestion));
       if(r.loss>=.1)text.append(' · افت شانس برد '+Number(r.loss).toLocaleString('fa-IR')+'٪')
     }else text.textContent='انتخاب اول موتور · عمق '+r.depth.toLocaleString('fa-IR');
     const list=tag('div','lineChoices','');
@@ -415,8 +432,9 @@ const Studio=(()=>{
         btn.onclick=()=>showLine(r,i+1);list.append(btn)
       })
     }
-    const toggle=tag('button','togglePV',alt?'حرکت بازی':hasOffer?'پذیرش قربانی':different?'روی صفحه':'خط پیشنهادی');
+    const toggle=tag('button','togglePV',alt?'حرکت بازی':hasOffer?'پذیرش قربانی':different?'نمایش جایگزین':'خط پیشنهادی');
     toggle.onclick=()=>{if(alt){preview=null;draw()}else showLine(r,hasOffer?2:(different?1:Math.min(2,r.pv.length)))};
+    if(!alt&&different)toggle.setAttribute('aria-label','نمایش بهترین حرکت '+r.suggestion);
     if(alt){
       text.replaceChildren('نمایش خط پیشنهادی ',tag('bdi','alternative',preview.last.san))
     }

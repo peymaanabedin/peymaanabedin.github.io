@@ -62,7 +62,7 @@ function pymnThread(mode) {
         if(d.style && d.style!==style && ['Brilliant','Artist','Romantic','Maestro','Classical'].includes(d.style)){
           cmd('setoption name Style value '+d.style);style=d.style;
         }
-        if(d.fixed)cmd('setoption name Variety value 0');
+        cmd('setoption name Variety value '+(d.fixed?0:d.moves.length<2?55:39));cmd('setoption name Risk value '+(d.moves.length<2&&!d.fixed?65:54));
         cmd((d.fen?'position fen '+d.fen:'position startpos')+(d.moves.length?' moves '+d.moves.join(' '):''));
         cmd(d.fixed?'go depth '+d.fixed:'go wtime '+Math.max(1,Math.floor(d.w))+' btime '+Math.max(1,Math.floor(d.b))+' winc 0 binc 0');
       }catch(e){postMessage({type:'error',message:String(e)})}
@@ -158,6 +158,36 @@ function masterThread(mode) {
           sample=usual&&usual.source===proposed.source&&usual.support>0&&
             proposed.support*20<usual.support*11&&(env.entropy()&3)!==0?usual:proposed;
         }
+        // developed by peymaan abedinpour peymaanabedinpour.ir
+        // Double-check a sparse historical choice using the very same 7.1 instance.
+        // Keep its style unless the best defence exposes a clear tactical loss.
+        if(personal && mode==='fast' && sample.source!=='search' && sample.support<5 &&
+           d.moves.length>=9 && d.moves.length<=42 && Math.min(d.w,d.b)>17000){
+          const picked=sample,position=(d.fen?'position fen '+d.fen:'position startpos')+' moves '+d.moves.join(' ');
+          const score=x=>{
+            const [t,v]=String(x?.score||'').split(' ');
+            return !v?NaN:t==='mate'?Math.sign(Number(v))*20000:Number(v)
+          };
+          const examine=pos=>{
+            self.inBook=self.h2h=false;last={};sample=null;support=0;
+            cmd(pos);cmd('go movetime '+(Math.min(d.w,d.b)>=90000?44:24));
+            return sample
+          };
+          cmd('setoption name OwnBook value false');
+          cmd('setoption name Variety value 0');
+          const best=examine(position);
+          let choice=picked;
+          if(best?.source==='search' && best.uci!==picked.uci && best.uci!=='0000' && best.depth>=5){
+            const reply=examine(position+' '+picked.uci);
+            if(reply?.source==='search' && reply.depth>=5 && score(best)+score(reply)>=95 && score(reply)>15){
+              choice=best
+            }
+          }
+          cmd('setoption name OwnBook value true');
+          cmd('setoption name Variety value '+variety);
+          sample=choice
+        }
+
         postMessage(sample)
       }catch(e){postMessage({type:'error',message:String(e)})}
     };
@@ -167,7 +197,7 @@ function masterThread(mode) {
 
 // developed by peymaan abedinpour peymaanabedinpour.ir
 const PymnLoader=(()=>{
- const assets={"pymn": [3521751, "54113f38a0da"], "gm": [4599705, "2e8ea201bd94"]},loads=new Map(),pendingStore=[],scripts=new Map(),packed=new Map();
+ const assets={"pymn": [3521710, "bbb18222714f"], "gm": [4599705, "2e8ea201bd94"]},loads=new Map(),pendingStore=[],scripts=new Map(),packed=new Map();
  function script(file){
   if(!scripts.has(file)){
    const job=new Promise((ok,no)=>{
@@ -269,6 +299,7 @@ async function spawnPymn(mode,report=()=>{},gm=false) {
   let code;
   if(mode==='fast')code='onmessage=ev=>{self.pymnModule=ev.data;('+thread.toString()+')("fast")}';
   else code='onmessage=ev=>{self.pymnBinary=ev.data;self.pymnPure='+(gm?globalThis.pymnGMPure:globalThis.pymnPure).toString()+';('+thread.toString()+')("js");self.pymnBinary=null}';
+  code='let started=0;const reply=self.postMessage.bind(self);self.addEventListener("message",()=>{started=performance.now()});self.postMessage=(msg,...args)=>{if(msg.type==="move")msg.spent=performance.now()-started;reply(msg,...args)};'+code;
   const link=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   let instance;
   try{

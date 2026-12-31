@@ -4,7 +4,7 @@
 // Stored chart values are always from White's point of view.
 const PymnReview=(()=>{
   const {Chess}=BoardRules, value={p:100,n:320,b:335,r:510,q:960,k:0};
-  const version='6.2.1', clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const version='6.4.1', clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const capture=m=>(value[m.captured]||0)+(m.promotion?value[m.promotion]-100:0);
   const uci=m=>m.from+m.to+(m.promotion||'');
   const chance=cp=>100/(1+Math.exp(-0.00368208*cp));
@@ -80,6 +80,36 @@ const PymnReview=(()=>{
     return found.sort((a,b)=>Number(a.indirect)-Number(b.indirect)||b.price-a.price)
   }
 
+  // developed by peymaan abedinpour peymaanabedinpour.ir
+  // Detect a non-obvious forced continuation. Never inspect what the
+  // opponent happened to play. Follow only the independent analysis PV.
+  function motif(m,pv,score){
+    if(m.san.endsWith('#')||m.san.startsWith('O-O')||m.promotion)return '';
+    const line=pv.trim().split(/\s+/);
+    if(line[0]!==uci(m)||line.length<3)return '';
+    const pos=new Chess(m.before),quiet=!m.captured&&!m.san.includes('+');
+    let balance=0,low=0,delayed=false,forcing=0,last='';
+    for(let j=0;j<Math.min(line.length,7);j++){
+      let mv;
+      try{mv=pos.move(line[j])}catch{return ''}
+      const ours=mv.color===m.color;
+      balance+=capture(mv)*(ours?1:-1);
+      if(!ours){
+        low=Math.min(low,balance);
+        if(j>=3 && balance<=-145 && mv.captured && mv.captured!=='p')delayed=true;
+      }else if(j>0&&(pos.isCheck()||mv.promotion||mv.captured&&mv.to!==last))forcing++;
+      last=mv.to;
+      if(pos.isCheckmate()){
+        if(ours&&j>=2&&quiet&&mate(score)&&score>0)return 'quietMate';
+        if(ours&&j>=2&&low<=-145)return 'decoy';
+        break
+      }
+    }
+    if(quiet&&delayed&&forcing>=1&&score>=25)return 'prelude';
+    if(quiet&&forcing>=2&&balance>=215&&score>75&&line.length>=5)return 'combination';
+    return ''
+  }
+
   class Session{
     constructor(root,moves,mode){
       this.root=root;this.mode=mode;// The play screen uses "before" for the two clocks. Keep a separate FEN timeline.
@@ -140,62 +170,78 @@ const PymnReview=(()=>{
       this.cache.set(key,result);
       return result
     }
-    async verify(i,options){
-      const m=this.moves[i],chosen=this.path[i];
-      // A strong PV, a genuinely vulnerable piece and a meaningful decision
-      // are required. Never award a sacrifice because the actual reply blundered.
-      const b=new Chess(m.before);
-      if(b.moves().length<2)return null;
-      const principal=await this.probe(i,74000,'',2);
-      if(principal.v < -45 || (principal.second!==null&&principal.second>235))return null;
-      const played=await this.probe(i+1,60000);
-      const score=-played.v;
-      if(score < -25||played.terminal||cost(principal.v,score)>2.3)return null;
-      if(principal.best!==chosen&&(principal.v-score>30||mate(principal.v)))return null;
-      if(principal.v>265&&principal.second!==null&&principal.second>=160)return null;
-      // A quiet refusal which preserves equality in a level game is
-      // generally not a decisive concession.
-      if(score<40 && !options.some(o=>o.move===played.best))return null;
+    // developed by peymaan abedinpour peymaanabedinpour.ir
+    async verify(i,options,initial){
+      const m=this.moves[i],chosen=this.path[i],board=new Chess(m.before);
+      if(board.moves().length<2)return null;
+      const principal=await this.probe(i,80000,'',2);
+      if(principal.v < -55)return null;
+      const played=await this.probe(i+1,61000);
+      const score=-played.v,unique=principal.second!==null&&principal.best===chosen&&
+        cost(principal.v,principal.second)>=7.0;
+      if(score < -35||played.terminal||cost(principal.v,score)>2.65)return null;
+      if(principal.best!==chosen&&(principal.v-score>24||mate(principal.v)))return null;
+      if(mate(principal.v)&&!mate(score))return null;
+      const easy=principal.second!==null&&principal.second>225&&principal.v>260;
       const sorted=options.slice().sort((x,y)=>Number(y.move===played.best)-Number(x.move===played.best));
       for(const option of sorted.slice(0,3)){
-        const take=await this.probe(i+1,48000,option.move);
-        if(take.v>32 || cost(score,-take.v)>3.2)continue;
-        if(!mate(-take.v)&&!mate(score)&&score<35&&-take.v<95)continue;
-        // Retain the deficit over a short forcing sequence. Immediate
-        // refunds, obvious swaps and transient material tricks do not count.
-        const pos=new Chess(m.after),tokens=take.pv.split(' ');
-        let balance=capture(m),refund=false;
-        for(let j=0;j<Math.min(5,tokens.length);j++){
+        if(option.ignored&&(!unique||score<55||!m.san.includes('+')&&!m.captured))continue;
+        if(easy&&(!mate(score)||mate(principal.second)))continue;
+        const take=await this.probe(i+1,55000,option.move);
+        if(take.v>38||cost(score,-take.v)>3.5)continue;
+        // A refused offer may be the most important move in an otherwise
+        // equal position if accepting it loses. Require concrete compensation.
+        if(score<30 && -take.v<90 && !unique && !(option.move===played.best&&option.price>=255&&score>=0))continue;
+        const pos=new Chess(m.after),tokens=take.pv.trim().split(/\s+/);
+        let balance=capture(m),refund=false,finish=false,changedTarget=false;
+        for(let j=0;j<Math.min(6,tokens.length);j++){
           const q=pos.move(tokens[j]);
           balance+=capture(q)*(q.color===m.color?1:-1);
-          if(j%2===1&&balance>-135&&!pos.isCheckmate()){refund=true;break}
+          if(q.color===m.color){
+            if(pos.isCheckmate()){finish=true;break}
+            if(j===1&&balance>-130){
+              // Only an actual deflection into forced mate can justify
+              // an immediate material refund on a different square.
+              if(q.to!==option.loose&&mate(-take.v)&&-take.v>0)changedTarget=true;
+              else {refund=true;break}
+            }
+            if(j===3&&balance>-130&&!unique&&!pos.isCheck()&&!mate(-take.v)){refund=true;break}
+          }
         }
-        if(refund||tokens.length<2)continue;
+        if(refund||tokens.length<2||changedTarget&&!finish)continue;
         return {offer:{...option,line:notation(m.after,take.pv),replyScore:-take.v},principal,played}
+      }
+      if(!easy&&unique&&principal.best===chosen&&principal.depth>=5&&principal.v>=25&&score>=18){
+        const idea=motif(m,principal.pv,principal.v);
+        if(idea&&idea===initial&&cost(principal.v,principal.second)>=
+          (idea==='combination'?12:7))return {idea,principal,played}
       }
       return null
     }
+
+
     async grade(i){
       const m=this.moves[i],chosen=this.path[i],side=m.color,sign=side==='w'?1:-1;
-      let a=await this.probe(i),b=await this.probe(i+1),offer=null;
+      let a=await this.probe(i),b=await this.probe(i+1),offer=null,idea='';
       if(a.best!==chosen&&(cost(a.v,-b.v)>4||mate(a.v)!==mate(b.v))){
         a=await this.probe(i,47000);b=await this.probe(i+1,36000)
       }
       if(!b.terminal && a.v>=-100 && (a.best===chosen||cost(a.v,-b.v)<3.6)){
         const options=offers(m);
-        if(options.length){
-          const it=await this.verify(i,options);
-          if(it){offer=it.offer;a=it.principal;b=it.played}
+        const initial=a.best===chosen&&a.v>=20?motif(m,a.pv,a.v):'';
+        if(options.length||initial){
+          const it=await this.verify(i,options,initial);
+          if(it){offer=it.offer||null;idea=it.idea||'';a=it.principal;b=it.played}
           else b=await this.probe(i+1)
         }
       }
       const exact=a.best===chosen;
       const vAfter=mate(b.v)?-b.v-(b.v<0?1:0):-b.v;
       const loss=exact?0:cost(a.v,vAfter);
-      const grade=offer?'brilliant':label(loss,exact,a.v,vAfter);
+      const grade=offer||idea?'brilliant':label(loss,exact,a.v,vAfter);
       const cpl=exact?0:Math.max(0,clamp(a.v,-1000,1000)-clamp(vAfter,-1000,1000));
       const best=new Chess(m.before).move(a.best);
-      return {ply:i+1,side,grade,offer,uci:chosen,san:m.san,display:number(m,m.before),
+      return {ply:i+1,side,grade,offer,idea,uci:chosen,san:m.san,display:number(m,m.before),
         best:a.best,suggestion:best.san,pv:a.pv.split(' ').slice(0,8),line:notation(m.before,a.pv),
         whiteBefore:sign*a.v,whiteAfter:sign*vAfter,depth:a.depth,loss:Math.round(loss*10)/10,accuracy:accuracy(loss),cpl}
     }
