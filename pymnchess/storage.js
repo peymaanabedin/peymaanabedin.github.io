@@ -41,27 +41,27 @@ const PymnLibrary=(()=>{
     const legacy=(Array.isArray(archive)?archive:[]).map(clean).filter(Boolean);
     const extras=(Array.isArray(pending)?pending:[]).map(clean).filter(Boolean);
     for(const g of legacy.concat(extras))games.set(g.id,g);
-    initial.prefs=read('prefs');initial.game=read('game');
+    initial.club=read('club');initial.prefs=read('prefs');initial.game=read('game');
     try{
       db=await connect();
       db.onversionchange=()=>{db.close();db=null;warn('برای به‌روزرسانی بایگانی، صفحه را دوباره باز کن.')};
       const tx=db.transaction(['games','state'],'readwrite'),done=finish(tx);
       const entries=tx.objectStore('games'),state=tx.objectStore('state');
-      const [saved,prefs,game]=await Promise.all([request(entries.getAll()),request(state.get('prefs')),request(state.get('game'))]);
+      const [saved,prefs,game,club]=await Promise.all([request(entries.getAll()),request(state.get('prefs')),request(state.get('game')),request(state.get('club'))]);
       const known=new Map(saved.map(g=>[g.id,g]));
       for(const g of legacy)if(!known.has(g.id)){entries.put(g);known.set(g.id,g)}
       for(const g of extras){entries.put(g);known.set(g.id,g)}
-      for(const [k,current] of Object.entries({prefs,game})){
+      for(const [k,current] of Object.entries({prefs,game,club})){
         const dirty=read('pending.'+k);
         if(dirty&&Object.hasOwn(dirty,'value'))initial[k]=dirty.value;
         else if(current!==undefined)initial[k]=current;
         if(dirty||current===undefined)state.put(initial[k],k)
       }
       await done;games.clear();for(const [k,g]of known)games.set(k,g);
-      backup('pendingGames',null);backup('pending.game',null);backup('pending.prefs',null);
+      backup('pendingGames',null);backup('pending.club',null);backup('pending.game',null);backup('pending.prefs',null);
     }catch{
       if(db)db.close();db=null;
-      for(const k of ['game','prefs']){const dirty=read('pending.'+k);if(dirty)initial[k]=dirty.value}
+      for(const k of ['game','prefs','club']){const dirty=read('pending.'+k);if(dirty)initial[k]=dirty.value}
       warn('ذخیرهٔ مرورگر محدود است. برای نگهداری بازی، PGN را دانلود کن.')
     }
     loaded=true;
@@ -69,7 +69,7 @@ const PymnLibrary=(()=>{
     return initial
   }
   function state(k,value){
-    if(!loaded)return;
+    if(!loaded||sealed)return;
     initial[k]=value;
     // Brief write-ahead snapshot closes the gap between pagehide and commit.
     const seq=Date.now().toString(36)+'-'+(++inFlight);
@@ -83,10 +83,12 @@ const PymnLibrary=(()=>{
     }catch{warn('دسترسی به حافظهٔ مرورگر قطع شد.')}
   }
   function archive(g){
+    if(sealed)return false;revision++;
     const old=games.get(g.id);
     if(old?.pgn===g.pgn&&old.report)g.report=old.report;
     games.set(g.id,g);
     function fallback(){
+      if(sealed)return false;
       const prev=read('pendingGames');
       const entries=Array.isArray(prev)?prev.filter(a=>a?.id!==g.id):[];
       const ok=backup('pendingGames',[g,...entries]);
@@ -102,6 +104,7 @@ const PymnLibrary=(()=>{
   }
   // Enrich older games lazily. Never replace the report or a newer PGN.
   function preview(g,card){
+    if(sealed)return;
     if(games.get(g.id)?.pgn!==g.pgn)return;
     games.get(g.id).card=card;
     if(!db)return;
@@ -117,6 +120,7 @@ const PymnLibrary=(()=>{
     return read('review.'+id)
   }
   async function report(r){
+    if(sealed)return false;
     const g=games.get(r.id);
     if(!g)return false;
     const summary={complete:r.complete,count:r.rows.length,total:r.total,version:r.version};
@@ -133,5 +137,46 @@ const PymnLibrary=(()=>{
     if(!db&&backup('review.'+r.id,encoded)){archive(record);return true}
     return false
   }
-  return {open,state,list,archive,load,report,preview,find:id=>games.get(id),get ready(){return loaded},get persistent(){return !!db},initial}
+  let sealed=false,revision=0;
+  async function dump(){
+    // Collect only reports belonging to the currently archived version of each game.
+    const entries=list(),keys=entries.filter(g=>g.report||memoryReviews.has(g.id)).map(g=>g.id);
+    const state={prefs:initial.prefs??null,game:initial.game||null,club:initial.club};
+    const store=db&&keys.length?db.transaction('reviews','readonly').objectStore('reviews'):null;
+    const reviews=await Promise.all(keys.map(id=>memoryReviews.get(id)||(store?request(store.get(id)):load(id))));
+    if(reviews.some(r=>!r))throw Error('missing report');
+    return {format:'PYMN',version:1,created:new Date().toISOString(),state,games:entries,reviews}
+  }
+  // All three stores change in the same transaction. Ignore pagehide writes during the final reload.
+  async function replace(data){
+    if(sealed)throw Error('busy');
+    if(!db&&data)throw Error('برای بازگردانی به دسترسی IndexedDB نیاز است.');
+    if(!db&&globalThis.indexedDB)throw Error('پایگاه داده در دسترس نیست. صفحه را دوباره باز کن.');
+    sealed=true;
+    try{
+      if(db){
+        const tx=db.transaction(['state','games','reviews'],'readwrite'),done=finish(tx);
+        try{
+          const state=tx.objectStore('state'),entries=tx.objectStore('games'),reviews=tx.objectStore('reviews');
+          state.clear();entries.clear();reviews.clear();
+          if(data){
+           if(data.state.game?.mode==='play')data.state.game.when=Date.now();
+           for(const k of ['prefs','club','game'])state.put(data.state[k],k);
+           for(const g of data.games)entries.add(g);
+           for(const r of data.reviews)reviews.add(r)
+          }
+        }catch(e){tx.abort();await done.catch(()=>{});throw e}
+        await done
+      }
+      try{for(const k of Object.keys(localStorage))if(k.startsWith(suffix))localStorage.removeItem(k)}catch{}
+      try{new BroadcastChannel('pymn-library-reload').postMessage('replace')}catch{}
+    }catch(e){sealed=false;throw e}
+  }
+  if('BroadcastChannel'in window)try{
+    const channel=new BroadcastChannel('pymn-library-reload');
+    channel.onmessage=e=>{if(!sealed&&e.data==='replace'){sealed=true;location.reload()}}
+  }catch{}
+
+
+  return {dump,replace,get revision(){return revision},open,state,list,archive,load,report,preview,find:id=>games.get(id),get ready(){return loaded},get persistent(){return !!db},initial}
 })();

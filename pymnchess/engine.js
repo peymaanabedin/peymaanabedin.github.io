@@ -165,69 +165,84 @@ function masterThread(mode) {
   }catch(e){postMessage({type:'error',message:String(e)})}
 }
 
+// developed by peymaan abedinpour peymaanabedinpour.ir
 const PymnLoader=(()=>{
- const prefix='pymn6@'+new URL('./',document.baseURI).href+'@start-';
- const sizes={"pymn": 4695834, "gm": 6133106},hashes={"pymn": "26242b98ef1e", "gm": "97c39bc03da3"};
- const compatible=location.protocol!=='file:'&&typeof DecompressionStream==='function'&&typeof WebAssembly==='object';
- const loads=new Map();
- const pendingStore=[];
- function packFile(mode,id){
-  return new Promise((resolve,reject)=>{
-   const s=document.createElement('script');
-   s.src='assets/'+id+'-'+mode+'.js';s.async=true;
-   s.onload=()=>resolve(null);
-   s.onerror=()=>{s.remove();reject(Error('Engine bundle unavailable'))};
-   document.head.append(s)
-  })
+ const assets={"pymn": [3521751, "54113f38a0da"], "gm": [4599705, "2e8ea201bd94"]},loads=new Map(),pendingStore=[],scripts=new Map(),packed=new Map();
+ function script(file){
+  if(!scripts.has(file)){
+   const job=new Promise((ok,no)=>{
+    const tag=document.createElement('script');tag.src='assets/'+file;tag.async=true;
+    tag.onload=()=>{tag.remove();ok()};tag.onerror=()=>{tag.remove();no(Error('missing '+file))};
+    document.head.append(tag)
+   });
+   scripts.set(file,job);job.catch(()=>scripts.delete(file))
+  }
+  return scripts.get(file)
  }
- async function unpack(report,id){
-  const packed='assets/'+id+'-packed.js',key=prefix+hashes[id];
-  const response=await fetch(packed,{cache:'default'});
-  if(!response.ok||response.status===204)throw Error('Engine response '+response.status);
-  const size=sizes[id];
-  let data;
-  if(response.body?.getReader){
-   const reader=response.body.getReader(),blocks=[];let n=0,last=-1;
-   for(;;){
-    const {done,value}=await reader.read();if(done)break;
-    n+=value.byteLength;blocks.push(value);
-    const pc=Math.min(100,Math.floor(n*100/size));
-    if(last!==pc){last=pc;report('download',pc)}
+ async function local(id){
+   await script(id+'-local.js');
+   const text=globalThis.pymnLocal[id];
+   if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text);
+   const b=atob(text),data=new Uint8Array(b.length);
+   for(let i=0;i<data.length;i++)data[i]=b.charCodeAt(i);
+   return data
+ }
+ async function receive(id,report){
+   if(location.protocol==='file:')return local(id);
+   const [size]=assets[id],path='assets/'+id+'.data';
+   try{
+    const r=await (globalThis.pymnPre?.[id]||fetch(path));
+    if(!r?.ok||r.status===204)throw Error('invalid engine response');
+    let bytes;
+    if(r.body?.getReader){
+     const reader=r.body.getReader();bytes=new Uint8Array(size);let n=0,pct=0;
+     for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      bytes.set(value,n);n+=value.length;
+      const p=Math.floor(n*100/size);if(p!==pct){pct=p;report('download',p)}
+     }
+     if(n!==size)throw Error('incomplete download')
+    }else bytes=new Uint8Array(await r.arrayBuffer());
+    if(bytes[0]!==31||bytes[1]!==139||bytes.length!==size)throw Error('missing engine');
+    return bytes
+   }catch(e){report('fallback');return local(id)}
+   finally{if(globalThis.pymnPre)delete globalThis.pymnPre[id]}
+ }
+ async function unzip(bytes){
+   if(typeof DecompressionStream==='function'){
+    try{return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'application/wasm'}})}catch{}
    }
-   data=new Uint8Array(n);let offset=0;
-   for(const block of blocks){data.set(block,offset);offset+=block.byteLength}
-  }else data=new Uint8Array(await response.arrayBuffer());
-  report('compile');
-  const text=new TextDecoder().decode(data),marker="globalThis.pymnGzip='",start=text.indexOf(marker);
-  if(start<0)throw Error('Incomplete engine download');
-  const base64=text.slice(start+marker.length,text.lastIndexOf("'"));
-  let bytes;
-  if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(base64);
-  else{
-   const str=atob(base64);bytes=new Uint8Array(str.length);
-   for(let i=0;i<bytes.length;i++)bytes[i]=str.charCodeAt(i)
-  }
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const source=new Response(stream,{headers:{'Content-Type':'application/wasm'}});
-  const module=WebAssembly.compileStreaming?await WebAssembly.compileStreaming(source):await WebAssembly.compile(await source.arrayBuffer());
-  // Supply the installer with the validated bytes, avoiding a second download on first use.
-  if('caches' in globalThis&&'serviceWorker' in navigator&&!navigator.serviceWorker.controller){
-    pendingStore.push(caches.open(key).then(cache=>cache.put(new URL(packed,document.baseURI).href,
-      new Response(data,{headers:{'Content-Type':'text/javascript','Content-Length':String(data.length)}}))).catch(()=>{}))
-  }
-  return module
+   await script('inflate.js');return new Response(fflate.gunzipSync(bytes),{headers:{'Content-Type':'application/wasm'}})
+ }
+ async function prepare(mode,report,id){
+   if(!packed.has(id))packed.set(id,receive(id,report));
+   const data=await packed.get(id);
+   const decode=async bytes=>{
+    report('compile');
+    const r=await unzip(bytes);
+    if(mode==='js'){
+     const [raw]=await Promise.all([r.arrayBuffer(),script(id+'-js.js')]);
+     return new Uint8Array(raw)
+    }
+    return WebAssembly.compileStreaming?WebAssembly.compileStreaming(r):WebAssembly.compile(await r.arrayBuffer())
+   };
+   let result;
+   try{result=await decode(data)}catch(e){packed.delete(id);throw e}
+   if(location.protocol!=='file:'&&'caches' in globalThis&&'serviceWorker' in navigator&&!navigator.serviceWorker.controller){
+    const key='pymn6@'+new URL('./',document.baseURI).href+'@start-'+assets[id][1];
+    pendingStore.push(caches.open(key).then(cache=>cache.put(new URL('assets/'+id+'.data',document.baseURI).href,new Response(data,{headers:{'Content-Type':'application/octet-stream'}}))).catch(()=>{}))
+   }
+   return result
  }
  function load(mode,report,id){
-  const k=mode+'-'+id;
-  if(!loads.has(k)){
-   const job=mode==='fast'&&compatible?unpack(report,id).catch(err=>{console.warn('Using the compatibility engine loader.',String(err));
-    report('fallback');return packFile('fast',id)
-   }):packFile(mode,id);
-   loads.set(k,job);
-   job.catch(()=>{if(loads.get(k)===job)loads.delete(k)})
+  const key=id+mode;
+  if(!loads.has(key)){
+   const job=prepare(mode,report,id);
+   loads.set(key,job);job.catch(()=>{loads.delete(key);packed.delete(id)})
   }
-  return loads.get(k)
+  return loads.get(key)
  }
+
  function begin(){
   const host=$('start');host.dataset.loading='true';host.setAttribute('aria-busy','true');
   host.classList.remove('canRetry');host.disabled=true;
@@ -252,9 +267,8 @@ async function spawnPymn(mode,report=()=>{},gm=false) {
   if(!['js','fast'].includes(mode))throw Error('Unknown runtime');
   const compiled=await PymnLoader.load(mode,report,id);report('worker');
   let code;
-  if(compiled)code='onmessage=ev=>{self.pymnModule=ev.data;('+thread.toString()+')("fast")}';
-  else code=(mode==='fast'?"self.pymnFast='"+(gm?globalThis.pymnGMFast:globalThis.pymnFast)+"';":'self.pymnPure='+(gm?globalThis.pymnGMPure:globalThis.pymnPure).toString()+';')+
-    '\n('+thread.toString()+')('+JSON.stringify(mode)+');';
+  if(mode==='fast')code='onmessage=ev=>{self.pymnModule=ev.data;('+thread.toString()+')("fast")}';
+  else code='onmessage=ev=>{self.pymnBinary=ev.data;self.pymnPure='+(gm?globalThis.pymnGMPure:globalThis.pymnPure).toString()+';('+thread.toString()+')("js");self.pymnBinary=null}';
   const link=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
   let instance;
   try{

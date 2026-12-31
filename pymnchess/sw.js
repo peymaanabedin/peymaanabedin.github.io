@@ -1,28 +1,21 @@
 // developed by peymaan abedinpour peymaanabedinpour.ir
 // Copyright (c) 2026 Peymaan Abedinpour. All rights reserved. Proprietary PYMN code.
 const scopeKey='pymn6@'+self.registration.scope+'@';
-const id=scopeKey+'bcc03a4caeacc11f',files=["LICENSES.txt","app.css","app.js","app.webmanifest","arena.css","assets/YekanBakhFaNum-Bold.ttf","assets/YekanBakhFaNum-ExtraBold.ttf","assets/YekanBakhFaNum-Regular.ttf","assets/castle.wav","assets/check.wav","assets/chess.js","assets/eco.js","assets/end.wav","assets/gm-js.js","assets/gm-packed.js","assets/masters.png","assets/move.wav","assets/pymn-js.js","assets/pymn-packed.js","assets/pymn-wordmark.svg","assets/rook-180.png","assets/rook-192.png","assets/rook-512.png","assets/rook.png","assets/start.wav","assets/take.wav","engine.js","index.html","library.css","library.js","masters.html","palettes.css","review-core.js","storage.js","strength.html","studio.css","studio.js","verification/styles-games.pgn"];
-const hashes={"pymn": "26242b98ef1e", "gm": "97c39bc03da3"};
+const id=scopeKey+'1b75f819db32797e',files=["LICENSES.txt","app.css","app.js","app.webmanifest","arena.css","assets/YekanBakhFaNum-Bold.ttf","assets/YekanBakhFaNum-ExtraBold.ttf","assets/YekanBakhFaNum-Regular.ttf","assets/castle.wav","assets/check.wav","assets/chess.js","assets/eco.js","assets/end.wav","assets/gm-js.js","assets/gm.data","assets/inflate.js","assets/masters.png","assets/move.wav","assets/pymn-js.js","assets/pymn-wordmark.svg","assets/pymn.data","assets/rook-180.png","assets/rook-192.png","assets/rook-512.png","assets/rook.png","assets/start.wav","assets/take.wav","club.css","club.js","engine.js","index.html","library.css","library.js","masters.html","palettes.css","review-core.js","storage.js","strength.html","studio.css","studio.js","verification/styles-games.pgn"];
+const hashes={"pymn": "54113f38a0da", "gm": "2e8ea201bd94"};
 const url=path=>new URL(path,self.registration.scope).href;
-if(typeof DecompressionStream!=='function')for(const k of Object.keys(hashes)){
- files[files.indexOf('assets/'+k+'-packed.js')]='assets/'+k+'-fast.js'
-}
 const manifest=files.map(url);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
- const store=await caches.open(id);
- const pending=new Set(manifest);
+ const store=await caches.open(id),pending=new Set(manifest);
  for(const [k,h] of Object.entries(hashes)){
-   const path=url('assets/'+k+'-packed.js');
-   if(!pending.has(path))continue;
-   const validated=await caches.match(path,{cacheName:scopeKey+'start-'+h});
-   if(validated){await store.put(path,validated);pending.delete(path)}
+   const key=url('assets/'+k+'.data'),item=await caches.match(key,{cacheName:scopeKey+'start-'+h});
+   if(item){await store.put(key,item);pending.delete(key)}
  }
- // Defer compatibility runtimes until the board and primary engines are ready.
  for(const extra of [false,true]){
    const subset=[...pending].filter(v=>v.endsWith('-js.js')===extra);
    await store.addAll(subset.map(v=>new Request(v,{cache:'reload'})))
  }
- await self.skipWaiting();
+ await self.skipWaiting()
 })()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const old of await caches.keys())if(old.startsWith(scopeKey)&&old!==id)await caches.delete(old);

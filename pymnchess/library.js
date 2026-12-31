@@ -241,7 +241,7 @@ const GamesPage=(()=>{
  function player(g,c,side){
   const identity=gameMeta(g);
   if(identity.matchup)return seatName(identity.matchup[side]);
-  if(identity.local)return side===identity.user?'شما':isGM(identity.style)?seatName(identity.style):'PYMN';
+  if(identity.local)return side===identity.user?(g.author||'شما'):isGM(identity.style)?seatName(identity.style):'PYMN';
   const label=c[side],raw=g.names?.[side]||label;
   if(!raw||raw==='?'||raw==='Player')return g.names?.[side]||(raw==='Player'&&/^pymn\b/i.test(side==='b'?c.w:c.b)?'شما':colorFa(side));
   return /^pymn\b/i.test(raw)?'PYMN':raw
@@ -277,6 +277,7 @@ const GamesPage=(()=>{
    const code=card.querySelector('.ecoCode');code.textContent=o.eco;code.hidden=!o.eco;
    const name=card.querySelector('.fullLine');name.textContent=o.name;name.hidden=!o.name||o.name===o.fa;
    openGame.setAttribute('aria-label','باز کردن بازی '+player(g,c,'w')+' و '+player(g,c,'b')+'، '+outcome+'، '+o.fa);
+   Club.decorate(card,g);
    openGame.onclick=()=>loadEntry(g);show.disabled=!c.plies;show.onclick=()=>loadEntry(g,false,true)
   }catch{
    card.querySelector('.summaryGame').textContent='نمایش این بازی ممکن نشد. فایل PGN را می‌توانی دانلود کنی.';
@@ -301,6 +302,7 @@ const GamesPage=(()=>{
   review.querySelector('span').textContent=has?(g.report.complete?'نمایش آنالیز':'ادامهٔ آنالیز'):'آنالیز';
   if(has&&!g.report.complete)review.title=num(g.report.count)+' از '+num(g.report.total)+' حرکت';
   const go=card.querySelector('.readGame');go.onclick=()=>loadEntry(g);
+  if(g.resume&&g.eventId){go.innerHTML=icon('play')+'ادامه';go.onclick=()=>Club.continueMatch(g)}
   a.onclick=()=>download(g.pgn,g.id);b.onclick=()=>clip(g.pgn,b);
   return {card,render(){open.disabled=false;cardData(card,g);go.disabled=open.disabled}}
  }
@@ -404,6 +406,6 @@ const GamesPage=(()=>{
   window.addEventListener('pageshow',e=>{if(e.persisted)route()});
   route()
  }
- return {open,enter,leave,bindPage,describe}
+ return {open,enter,leave,bindPage,describe,row,gameMeta}
 })();
 

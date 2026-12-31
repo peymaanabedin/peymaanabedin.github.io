@@ -215,6 +215,7 @@ const Studio=(()=>{
     $('studyPause').textContent=running?'توقف':'ادامه';
     const n=record?.rows.length||0,len=moves.length;
     $('studyMessage').textContent=text+'  '+n+' از '+len;
+    Club.updateStudy(record);
     $('studyMeter').max=len||1;$('studyMeter').value=n
   }
   async function checkpoint(){
@@ -222,6 +223,7 @@ const Studio=(()=>{
     const current=record;
     pendingSave=PymnLibrary.report(record);
     const saved=await pendingSave;
+    if(current.complete&&saved)Club.fullReview(current);
     if(record===current&&saved){
       $('studySaved').textContent=PymnLibrary.persistent?'ذخیره شد':'ذخیرهٔ محلی';
       $('studySaved').classList.add('saved');status()
@@ -595,6 +597,6 @@ const Studio=(()=>{
     $('evalSeek').oninput=e=>jump(+e.currentTarget.value);
     for(const [k,id] of [['all','showAll'],['important','showImportant']])$(id).onclick=()=>{tour.pause();filter='';tab=k;viewList();sync()};
   }
-  return {init,sync,reset,attach,status,shown,exit,suspend(){tour.pause();if(run)pause()},checkpoint,clearPreview,pauseTour:tour.pause,manual:tour.manual,board:()=>preview?.board,last:()=>preview?.last};
+  return {record:()=>record,init,sync,reset,attach,status,shown,exit,suspend(){tour.pause();if(run)pause()},checkpoint,clearPreview,pauseTour:tour.pause,manual:tour.manual,board:()=>preview?.board,last:()=>preview?.last};
 })();
 
