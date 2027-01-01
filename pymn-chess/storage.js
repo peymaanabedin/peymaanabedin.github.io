@@ -125,7 +125,14 @@ const PymnLibrary=(()=>{
     if(!g)return false;
     const summary={complete:r.complete,count:r.rows.length,total:r.total,version:r.version};
     const record={...g,report:summary};
-    const encoded={...r,rows:r.rows.slice()};
+    const prior=await load(r.id);
+    const variants={...((prior&&prior.key===r.key&&prior.variants)||{})};
+    if(prior&&prior.key===r.key&&prior.version!==r.version){
+      const {variants:old,...snapshot}=prior;
+      if(['pymn','sf19'].includes(snapshot.engine))variants[snapshot.engine]=snapshot
+    }
+    delete variants[r.engine];
+    const encoded={...r,rows:r.rows.slice(),variants};
     if(db)try{
       const tx=db.transaction(['reviews','games'],'readwrite'),done=finish(tx);
       tx.objectStore('reviews').put(encoded);tx.objectStore('games').put(record);

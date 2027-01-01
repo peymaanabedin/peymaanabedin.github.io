@@ -1,3 +1,5 @@
+// developed by peymaan abedinpour peymaanabedinpour.ir
+globalThis.installBoardRules=function installBoardRules(){
 /* chess.js 1.4.0 - BSD 2-Clause. See LICENSES.txt. */
 // pymn browser integration
 // developed by peymaan abedinpour peymaanabedinpour.ir
@@ -3387,3 +3389,4 @@ exports.validateFen = validateFen;
 exports.xoroshiro128 = xoroshiro128;
 
 })(globalThis.BoardRules={});
+};globalThis.installBoardRules();

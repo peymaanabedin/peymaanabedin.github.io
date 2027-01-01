@@ -256,9 +256,10 @@ const Studio=(()=>{
   async function attach(request=false){
     if(mode!=='end'||!moves.length)return;
     const key=gameId,round=++serial;
-    const stored=await PymnLibrary.load(key);
+    const bundle=await PymnLibrary.load(key);
+    const stored=bundle?.version===PymnReview.versionFor(pref.analysisEngine)?bundle:bundle?.variants?.[pref.analysisEngine];
     if(gameId!==key||mode!=='end'||round!==serial)return;
-    if(stored&&stored.version===PymnReview.version&&stored.key===signature()&&
+    if(stored&&stored.version===PymnReview.versionFor(pref.analysisEngine)&&stored.key===signature()&&
         stored.total===moves.length&&Array.isArray(stored.rows)&&stored.rows.length<=moves.length&&
         (!stored.complete||stored.rows.length===moves.length&&stored.stats)){
       record=stored;decorate();status()
@@ -287,8 +288,9 @@ const Studio=(()=>{
     $('study').dataset.follow='';
     document.body.classList.add('studying');$('study').hidden=false;
     $('studyBody').hidden=false;Openings.study();
-    if(!record||record.id!==gameId)record={version:PymnReview.version,id:gameId,key:signature(),total:moves.length,rows:[],complete:false};
+    if(!record||record.id!==gameId||record.version!==PymnReview.versionFor(pref.analysisEngine))record={version:PymnReview.versionFor(pref.analysisEngine),engine:pref.analysisEngine,engineName:PymnReview.engineName(pref.analysisEngine),id:gameId,key:signature(),total:moves.length,rows:[],complete:false};
     const saved=record.complete;
+    $('analysisIdentity').textContent=record.engineName||'PYMN';
     $('studyProgress').hidden=saved;
     $('studySaved').textContent=saved?'ذخیره شد':'';
     $('studySaved').classList.toggle('saved',saved);
@@ -298,13 +300,13 @@ const Studio=(()=>{
     setTab();if(!saved)compute(pref.mode)
   }
   async function compute(runtime){
-    const engine=new PymnReview.Session(rootFen,moves,runtime),job=++serial;
-    run=engine;setProgress('در حال بررسی',true);
+    const engine=new PymnReview.Session(rootFen,moves,runtime,makePgn(),record.engine||'pymn'),job=++serial;
+    run=engine;setProgress((record.engineName||'PYMN')+' · عمق ۱۴',true);
     const current=record;
     try{
       await engine.run(current,async row=>{
         if(job!==serial||!open)return;
-        setProgress('در حال بررسی',true);
+        setProgress((record.engineName||'PYMN')+' · عمق ۱۴',true);
         if(row.ply===1||row.ply%4===0||row.ply===moves.length){
           const watch=view===0||view===Number($('study').dataset.follow);
           decorate();paint();
@@ -323,7 +325,7 @@ const Studio=(()=>{
       console.warn('PYMN review',err?.message);
       run=null;engine.close();await checkpoint();
       if(job!==serial)return;
-      if(runtime==='fast'){compute('js');return}
+      if(runtime==='fast'&&current.engine!=='sf19'){compute('js');return}
       setProgress('تحلیل متوقف شد',false);$('studyPause').textContent='تلاش دوباره';
       toast('آنالیز کامل نشد. برای ادامه دوباره تلاش کن.')
     }
@@ -391,7 +393,7 @@ const Studio=(()=>{
       card.replaceChildren(tag('p','neutral',view?'این حرکت هنوز بررسی نشده است.':'موقعیت شروع بازی'));
       return
     }
-    const [label,mark]=classes[r.grade];
+    const [label,mark]=r.book?['کتاب','']:r.unscored?['بدون امتیاز','']:classes[r.grade];
     const alt=!!preview;
     card.dataset.grade=r.grade;card.dataset.side=r.side;
     card.classList.toggle('previewLine',alt);
@@ -404,7 +406,8 @@ const Studio=(()=>{
     const lower=tag('div','advice','');
     const different=r.uci!==r.best,hasOffer=!!r.offer;
     const text=tag('div','hint','');
-    if(hasOffer){
+    if(r.unscored){text.textContent='دو ادامه در عمق مشترک کامل نشدند. این حرکت از آمار کنار گذاشته شد.'}else if(r.book){text.textContent='گشایش · خارج از محاسبهٔ دقت و افت میانگین'}
+    else if(hasOffer){
       text.append((r.offer.ignored?'نادیده گرفتن تهدید علیه ':r.offer.indirect?'قربانی غیرمستقیم ':'قربانی ')+nameOf[r.offer.type]+' در ',tag('bdi','',r.offer.loose),' · اگر حریف ',tag('bdi','',r.offer.san),' بازی کند')
     }else if(r.idea&&r.grade==='brilliant'){
       text.textContent=({quietMate:'حرکت آرام با تهدید مات اجباری',decoy:'انحراف مدافع و مات اجباری',prelude:'زمینه‌سازی برای یک قربانی',combination:'ترکیب چندحرکتی برای برتری مهره'})[r.idea]||'ترکیب تاکتیکی'
@@ -483,9 +486,17 @@ const Studio=(()=>{
     $('sideStats').replaceChildren(...blocks);
     if($('statsDialog').open)renderTable()
   }
+  let middleOnly=false;
   function renderTable(){
     if(!record)return;
-    const counts=record.stats||{w:PymnReview.stats(record.rows,'w'),b:PymnReview.stats(record.rows,'b')};
+    const toggles=$('phaseStats');
+    for(const btn of toggles.querySelectorAll('button')){
+      btn.setAttribute('aria-pressed',String((btn.dataset.phase==='middle')===middleOnly));
+      btn.onclick=()=>{middleOnly=btn.dataset.phase==='middle';renderTable()}
+    }
+    const subset=middleOnly?record.rows.filter(r=>r.middle&&!r.forced&&!r.book&&!r.locked):record.rows;
+    const counts={w:PymnReview.stats(subset,'w'),b:PymnReview.stats(subset,'b')};
+    toggles.title='میانهٔ بازی از حرکت ۱۱ تا ۴۰ با حداقل ۱۳ مهره، بدون کتاب و حرکت اجباری';
     const panel=$('statTable'),focus=panel.querySelector(':focus')?.dataset.grade;
     const head=tag('div','countRow columnHead','');
     head.append(tag('strong','','نوع حرکت'));
@@ -503,7 +514,7 @@ const Studio=(()=>{
       row.disabled=!a&&!b;
       row.setAttribute('aria-label',name+'، سفید '+fa(a)+'، سیاه '+fa(b));
       row.onclick=()=>{
-        const turn=record?.rows.find(m=>m.grade===key);
+        const turn=subset.find(m=>!m.book&&!m.unscored&&m.grade===key);
         if(!turn)return;
         $('statsDialog').close();tour.manual();tab='all';filter=key;viewList();jump(turn.ply);
         $('study').scrollTop=0
@@ -543,7 +554,7 @@ const Studio=(()=>{
       }
       if(!subset.length)frag.append(tag('p','neutral',record.complete?'لحظهٔ مهمی پیدا نشد. با «مرور» همهٔ حرکت‌ها را ببین.':'در حال بررسی حرکت‌ها…'));
       for(const r of subset){
-        const [name,sign]=classes[r.grade],btn=tag('button','reviewMove','');
+        const [name,sign]=r.book?['کتاب','']:r.unscored?['بدون ارزیابی','']:classes[r.grade],btn=tag('button','reviewMove','');
         btn.dataset.grade=r.grade;btn.dataset.turn=String(r.ply);
         btn.setAttribute('aria-label',r.display+' · '+sideName(r.side)+' · '+name);
         const left=tag('bdi','sanLabel',r.display+(r.grade==='brilliant'?sign:''));

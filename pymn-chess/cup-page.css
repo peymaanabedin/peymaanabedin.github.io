@@ -1,0 +1,127 @@
+/* developed by peymaan abedinpour peymaanabedinpour.ir */
+body.showCups{height:auto;min-height:100dvh;max-height:none;overflow:auto}
+body.showCups #layout,body.showCups #library,#cupsPage[hidden],#cupsPage [hidden]{display:none!important}
+body.showCups header{display:block}
+#cupsPage{display:block;margin:0 auto;width:min(100%,768px);height:auto;max-height:none;padding:0 14px calc(30px + env(safe-area-inset-bottom));overflow:visible;border:0;color:var(--fg);background:transparent;line-height:1.6}
+#cupsPage[data-view=games]{width:min(100%,1176px)}
+#cupsPage .cupPageHead{display:flex;gap:10px;align-items:center;margin:17px auto 19px;min-width:0}
+#cupKicker{font:600 12px/1.6 var(--font);color:var(--textorange)}
+#cupsHeading{display:block;color:var(--fg);line-height:1.4;font-size:clamp(21px,5vw,26px);letter-spacing:0;margin:0;overflow-wrap:anywhere;text-align:right}
+.cupPageHead>div{flex:1;min-width:0}
+#cupsPage #cupGoBack{flex:none;width:42px;height:42px;border-radius:13px;background:var(--surface);border:1px solid var(--stroke-ui);color:var(--fg)}
+#cupsPage #cupCreateTop{display:inline-flex;gap:4px;align-items:center;justify-content:center;min-height:43px;border-radius:13px;background:var(--orange);color:#201708;font-size:14px;font-weight:800;padding:8px 13px}
+#cupsBody{min-width:0;overflow:visible}
+#cupsPage .cupLiveBack{display:flex;align-items:center;justify-content:space-between;color:var(--textorange);background:var(--chosen);padding:11px 15px;width:100%;margin-bottom:14px;font-weight:700}
+#cupsPage .pastCup{background:var(--surface);padding:16px;border-radius:16px;gap:10px;box-shadow:0 4px 13px #00000008}
+#cupsPage .pastCup>div:first-child b{font-size:17px;color:var(--fg)}
+#cupsPage .pastCup .cupMeter,#cupsPage .cupMeter{height:5px;background:var(--raised)}
+#cupsPage .cupMeter i{background:linear-gradient(90deg,#fb712c,#ff9956)}
+#cupsPage .pastCup:has(.mint) .cupMeter i{background:#32bc9e}
+#cupsPage .cupEmpty{border:1px dashed var(--stroke-ui);border-radius:20px;padding:44px 20px;background:var(--surface);margin-top:25px;text-align:center}
+#cupsPage .cupEmpty #makeCup{max-width:280px;margin:12px auto 0}
+#cupsPage .groupHeading{color:var(--muted);font-size:15px;text-align:start;margin:21px 2px 10px}
+#cupsPage .clubField{margin:16px 0}
+#cupsPage .clubField input{min-height:50px;background:var(--surface);width:100%;border:1px solid var(--stroke-ui);border-radius:14px;color:var(--fg);padding:10px 14px;font:600 16px var(--font)}
+#cupsPage .clubField>.segments,#cupsPage .cupTabs{background:var(--surface);min-width:0;box-shadow:none;gap:6px;border-radius:15px}
+#cupsPage .clubField>b{display:block;font-size:15px;color:var(--muted);margin-bottom:7px}
+#cupsPage .segments button{min-height:42px}
+#cupsPage .stickyFoot{bottom:0;margin:0 -14px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -10px 23px #06102214;display:flex;align-items:center;justify-content:space-between}
+#cupsPage .stickyFoot button{padding-inline:16px}
+#cupsPage .roster{gap:9px}
+#cupsPage .roster button{border:1px solid var(--stroke-ui);padding:11px 9px;background:var(--surface);font-size:14px;min-height:74px;overflow-wrap:anywhere}
+#cupsPage .roster button[aria-pressed=true]{background:var(--chosen);border-color:var(--orange);box-shadow:none}
+#cupsPage .roster button>span{min-width:0}
+#cupsPage .roster button .eloBadge{width:max-content;display:flex;margin:4px 0 0}
+#cupsPage .cupTop{gap:6px;flex-wrap:wrap;margin-bottom:11px}
+#cupsPage .cupStatus{font-size:15px;color:var(--fg);font-weight:700;line-height:1.7}
+#cupsPage .cupStatus .icon{color:var(--textorange)}
+#cupsPage .cupManage{margin-top:14px}
+#cupsPage .cupManage button,#cupsPage .cupTop button,#cupsPage .fixture{background:var(--surface);border:1px solid var(--stroke-ui);border-radius:12px;min-height:42px}
+#cupsPage .fixture{margin-block:9px;min-height:58px;font-size:14px;padding-inline:12px}
+#cupsPage .fixture span{line-height:1.6;overflow-wrap:anywhere;word-break:normal}
+#cupsPage .fixture span i{flex:none}
+#cupsPage .cupTabs{margin:18px 0 13px}
+#cupsPage .cupTabs button[aria-pressed=true]{background:var(--chosen);border-radius:10px}
+#cupsPage[data-view=rank] #cupContent{background:var(--surface);border:1px solid var(--stroke-ui);border-radius:17px;padding:6px 12px 10px}
+#cupsPage .standing{padding:13px 1px;grid-template-columns:22px minmax(0,1fr) 34px 95px 44px}
+#cupsPage .standing.columnNames{font-size:12px;color:var(--faint)}
+#cupsPage .standing:not(.columnNames) span:nth-child(2){line-height:1.6;word-break:normal;overflow-wrap:anywhere}
+#cupsPage .standing:not(.columnNames) span:first-child{color:var(--faint);font-size:13px}
+#cupsPage .standing:nth-child(2) span:first-child{color:var(--textorange);font-weight:800}
+#cupsPage .clubHint{color:var(--muted);font-size:13px;line-height:1.95;margin:14px 2px 8px}
+#cupsPage .standing.self{margin:0 -5px;padding-inline:6px}
+#cupsPage :focus-visible:not(h1){outline:2px solid var(--textorange);outline-offset:2px}
+#cupsPage #cupsHeading:focus{outline:none}
+#cupsPage .eventGames,#library #archiveList{display:grid;width:100%;grid-template-columns:minmax(0,1fr);min-width:0;gap:14px;align-items:stretch}
+:is(#cupsPage .eventGames,#library #archiveList)>article{width:100%;min-width:0;max-width:100%;box-sizing:border-box;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--stroke-ui);border-radius:16px;overflow:hidden;container-type:inline-size}
+:is(#cupsPage .eventGames,#library #archiveList)>article button.openGame{box-sizing:border-box;justify-self:stretch;justify-content:stretch;justify-items:stretch;min-width:0;max-width:100%;width:100%;margin:0;display:grid;--thumb:clamp(103px,33vw,164px);--thumb:clamp(100px,36cqi,164px);direction:ltr;grid-template-columns:var(--thumb) minmax(0,1fr);grid-template-rows:22px minmax(91px,1fr) auto auto;grid-template-areas:"head head" "board names" "board opening" "meta meta";gap:9px 14px;padding:12px 13px 10px;text-align:right;flex:1;align-items:center}
+:is(#cupsPage .eventGames,#library #archiveList)>article .openGame>.finalBoard{width:var(--thumb);height:var(--thumb);max-width:100%;aspect-ratio:1;justify-self:start;align-self:center;position:relative;inset:auto;margin:0;transform:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));overflow:hidden}
+:is(#cupsPage .eventGames,#library #archiveList) .openGame :is(.summaryGame,.playerRow,.openingInfo,.openingLine,.gameTop,.cardMeta){width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+:is(#cupsPage .eventGames,#library #archiveList) .openGame .openingInfo{display:grid;grid-template-columns:minmax(0,1fr);line-height:1.6;overflow:hidden}
+:is(#cupsPage .eventGames,#library #archiveList) .openGame .openingInfo .fullLine{display:block;width:100%;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+:is(#cupsPage .eventGames,#library #archiveList) .gameTools{display:flex;width:100%;min-width:0;align-items:center;gap:3px;box-sizing:border-box;padding:3px 8px;flex-wrap:nowrap}
+:is(#cupsPage .eventGames,#library #archiveList) .gameTools button{min-width:40px;min-height:43px;padding:4px 10px;border-radius:9px;white-space:nowrap;font-size:14px}
+:is(#cupsPage .eventGames,#library #archiveList) .gameTools button .icon{flex-shrink:0}
+:is(#cupsPage .eventGames,#library #archiveList) .gameTools button.pgnSave{margin-inline-start:auto}
+#phaseStats{display:flex;gap:5px;padding:3px;border-radius:11px;background:var(--bg);margin:6px 0}
+#phaseStats button{flex:1;border-radius:8px;min-height:34px;font-size:13px;font-weight:700;color:var(--muted);background:transparent}
+#phaseStats [aria-pressed=true]{color:var(--textorange);background:var(--chosen)}
+@media(min-width:920px){#cupsPage .eventGames{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}#cupsPage .eventGames>.clubHint{grid-column:1/-1}}
+@media(min-width:720px){#cupsPage .roster{grid-template-columns:repeat(3,minmax(0,1fr))}#cupsPage .standing{padding:15px 8px;grid-template-columns:40px minmax(0,1fr) 70px 155px 75px}}
+@media(max-width:430px){
+ #cupsPage{padding-inline:10px}
+ #cupsPage .roster button{padding:10px 7px;font-size:13px;gap:5px}
+ #cupsPage .stickyFoot{margin-inline:-10px}
+ #cupsPage .standing{grid-template-columns:15px minmax(0,1fr) 26px 77px 37px;gap:3px}
+ #cupsPage .standing .face{width:26px;height:26px}
+ #cupsPage .standing b{font-size:13px}
+ #cupsPage .standing.columnNames{font-size:11px}
+ :is(#cupsPage .eventGames,#library #archiveList)>article button.openGame{gap:8px 11px;padding:10px 11px}
+ :is(#cupsPage .eventGames,#library #archiveList) .gameTools button{font-size:13px;padding-inline:7px}
+}
+@media(max-width:360px){
+ #cupsPage .standing{font-size:12px;grid-template-columns:13px minmax(0,1fr) 22px 72px 32px}
+ #cupsPage .standing .face{display:none}
+ #cupsPage .roster{gap:6px}
+ #cupsPage .roster button{font-size:12px}
+ #cupsPage .roster button>.face{width:26px;height:26px}
+ #cupsPage .stickyFoot button{padding-inline:8px}
+ :is(#cupsPage .eventGames,#library #archiveList)>article button.openGame{gap:8px;padding:9px}
+ :is(#cupsPage .eventGames,#library #archiveList) .gameTools button{font-size:12px;padding-inline:4px;gap:3px}
+ :is(#cupsPage .eventGames,#library #archiveList) .gameTools button .icon{width:15px;height:15px}
+}
+@media(max-height:670px){#phaseStats{margin:1px 0}#phaseStats button{min-height:30px}#statsDialog .statsHelp{display:none}}
+
+
+#analysisIdentity{font:700 12px/1.7 var(--font);text-align:center;color:var(--textorange);direction:ltr}
+#analysisEngine{max-width:62%;min-height:42px}
+.enginePref{margin-top:10px}
+
+#archiveScope{display:grid;grid-template-columns:1.22fr .88fr 1fr;gap:4px;padding:4px;border-radius:15px;background:var(--surface);border:1px solid var(--stroke-ui);margin-bottom:12px}
+#archiveScope button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;border-radius:11px;background:transparent;color:inherit;font-size:14px;white-space:nowrap;padding:4px}
+#archiveScope button b{font-size:12px;opacity:.77;font-variant-numeric:tabular-nums}
+#archiveScope button[aria-pressed=true]{background:color-mix(in srgb,var(--orange) 15%,var(--surface));color:var(--textorange);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--orange) 48%,transparent)}
+#library:not([data-scope=mine]) .myResults,.resultMap[hidden],#unfinishedKey[hidden]{display:none!important}
+.resultMap{background:var(--surface);border:1px solid var(--stroke-ui);border-radius:16px;margin:0 0 12px;padding:13px 14px;min-width:0;direction:rtl}
+.mapTop,.mapKey,.mapKey span,.mapBottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mapTop,.mapBottom{justify-content:space-between}
+.mapTop h2{font-size:15px;font-weight:850}
+.mapKey{font-size:12px}
+.mapKey span{gap:4px}
+.mapKey span:before{content:"";height:9px;width:9px;border-radius:3px;background:var(--dot)}
+.resultMap .won{--dot:#21bd91}.resultMap .split{--dot:#94aac7}.resultMap .lost{--dot:#f46678}.resultMap .live{--dot:#bd8d48}
+#resultCells{margin:10px -2px;direction:rtl;display:grid;gap:0;grid-template-columns:repeat(auto-fill,minmax(25px,1fr));max-height:194px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--stroke-ui) transparent}
+#resultCells .mapGame{position:relative;min-width:0;min-height:0;width:100%;height:auto;aspect-ratio:1;padding:3px;display:grid;align-items:stretch;justify-items:stretch;background:transparent;box-shadow:none;border:0;transition:transform .17s}
+#resultCells .mapGame:before{content:"";display:block;position:absolute;inset:3px;border-radius:5px;background:var(--dot);box-shadow:inset 0 1px 0 #ffffff24,inset 0 -1px 0 #0002}
+#resultCells .live:before{background:transparent;box-shadow:inset 0 0 0 2px var(--dot)}
+#resultCells .mapGame:is(:hover,:focus-visible){transform:scale(1.1);outline:1px solid currentColor;outline-offset:-2px;border-radius:7px}
+.mapBottom{font-size:12px;opacity:.8}
+@media(max-width:380px){#archiveScope button{font-size:12px;gap:4px}.resultMap{padding:11px}.mapKey{font-size:11px}.mapBottom{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#resultCells .mapGame{transition:none}}
+
+#resultCells button.mapGame{display:block;position:relative;aspect-ratio:1;background-color:transparent}
+#resultCells button.mapGame::before{visibility:visible;opacity:1;position:absolute;display:block;inset:3px;width:auto;height:auto;transform:none}
+#resultCells button.mapGame[data-result=win]::before{background:#22bc90}
+#resultCells button.mapGame[data-result=loss]::before{background:#ee6579}
+#resultCells button.mapGame[data-result=draw]::before{background:#94aac7}
+#resultCells button.mapGame[data-result=unfinished]::before{background:none;border:2px solid #d49a51}

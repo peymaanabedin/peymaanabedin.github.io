@@ -4,7 +4,7 @@
 // Stored chart values are always from White's point of view.
 const PymnReview=(()=>{
   const {Chess}=BoardRules, value={p:100,n:320,b:335,r:510,q:960,k:0};
-  const version='6.4.1', clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const version='7.2.0-root-d14', clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const capture=m=>(value[m.captured]||0)+(m.promotion?value[m.promotion]-100:0);
   const uci=m=>m.from+m.to+(m.promotion||'');
   const chance=cp=>100/(1+Math.exp(-0.00368208*cp));
@@ -28,16 +28,37 @@ const PymnReview=(()=>{
     }
     return line.join(' ')
   }
-  function label(loss,exact,a,b){
-    if(exact)return 'best';
-    if(loss>=20 || (b<=-19999 && a>-350 && !mate(a)))return 'blunder';
+  function label(loss,exact,a,b,second=null){
+    if(b< -15000)return a>-15000?'blunder':b<a?'mistake':'good';
+    if(loss>=20)return 'blunder';
     if(loss>=10)return 'mistake';
     if(loss>=5)return 'inaccuracy';
-    if(loss<=1.3)return 'excellent';
-    return 'good'
+    if(!exact)return 'good';
+    const unique=Number.isFinite(second)&&a>=-35&&b>=-65&&loss<2.5&&(a-second>=120||cost(a,second)>=10);
+    return unique?'excellent':'best'
   }
-  function stats(rows,side){
-    const sequence=rows.filter(m=>m.side===side),counts={};
+  function bookSet(text,moves,root){
+    const has=text?.match(/\[PymnBookIndices\s+"([\d, ]*)"\]/i);
+    if(has)return new Set(has[1].split(',').map(Number).filter(i=>Number.isInteger(i)&&i>0&&i<=moves.length));
+    const n=text?.match(/\[PymnBookPlies\s+"(\d+)"\]/i);
+    if(n)return new Set(Array.from({length:Math.min(moves.length,Number(n[1]))},(_,i)=>i+1));
+    if(moves.some(m=>m.trace))return new Set(moves.map((m,i)=>m.trace?.book?i+1:0).filter(Boolean));
+    const known=new Set();
+    if(root!==new Chess().fen())return known;
+    for(const p of Object.values(globalThis.PymnBundled?.profiles||{})){
+     for(const book of [p.opening_book.white,p.opening_book.black])for(const line of book){
+      if(!line.validated)continue;
+      for(let i=0;i<Math.min(moves.length,line.moves.length);i++){
+       if(moves[i].san!==line.moves[i])break;
+       known.add(i+1)
+      }
+     }
+    }
+    return known
+  }
+  function stats(rows,side,phase='all'){
+    if(phase==='middle')rows=rows.filter(r=>r.middle&&!r.forced&&!r.book&&!r.locked);
+    const sideRows=rows.filter(m=>m.side===side),sequence=sideRows.filter(m=>!m.book&&!m.unscored),counts={};
     for(const m of sequence)counts[m.grade]=(counts[m.grade]||0)+1;
     if(!sequence.length)return {moves:0,counts,accuracy:null,acpl:null};
     // Lichess publishes the win-chance and accuracy curves. Combine
@@ -46,7 +67,7 @@ const PymnReview=(()=>{
     let total=0,weights=0,inv=0,centipawns=0;
     const p=rows.length?[chance(rows[0].whiteBefore),...rows.map(r=>chance(r.whiteAfter))]:[];
     for(const m of sequence){
-      const end=Math.min(p.length,Math.max(width,m.ply+1));
+      const end=Math.min(p.length,Math.max(width,rows.indexOf(m)+2));
       const win=p.slice(Math.max(0,end-width),end);
       const mean=win.reduce((a,x)=>a+x,0)/win.length;
       const sd=Math.sqrt(win.reduce((a,x)=>a+(x-mean)**2,0)/win.length);
@@ -110,8 +131,12 @@ const PymnReview=(()=>{
     return ''
   }
 
+  // Only one review probe is active, even if a short rating sample is running.
+  let queue=Promise.resolve();
   class Session{
-    constructor(root,moves,mode){
+    constructor(root,moves,mode,source='',engine='pymn'){
+      this.engine=engine;
+      this.book=bookSet(source,moves,root);this.fixed=14;this.timeline=new Map();
       this.root=root;this.mode=mode;// The play screen uses "before" for the two clocks. Keep a separate FEN timeline.
       this.moves=moves.map((m,i)=>({...m,before:i?moves[i-1].after:root}));this.path=moves.map(m=>m.uci||uci(m));
       this.key=root+'|'+this.path.join(' ');this.cancelled=false;this.waiting=null;
@@ -130,7 +155,7 @@ const PymnReview=(()=>{
       if(this.waiting)this.waiting.fail(Error('cancelled'));
     }
     async open(){
-      const worker=await spawnPymn(this.mode);
+      const worker=this.engine==='sf19'?await localStockfish19():await spawnPymn(this.mode,()=>{},true);
       if(this.cancelled){worker.terminate();throw Error('cancelled')}
       this.worker=worker;
       return this.receive('ready',null)
@@ -140,7 +165,7 @@ const PymnReview=(()=>{
         const w=this.worker;
         const release=()=>{clearTimeout(timer);this.waiting=null;w.onmessage=null;w.onerror=null};
         const fail=e=>{release();reject(e)};
-        const timer=setTimeout(()=>fail(Error('timeout')),60000);
+        const timer=setTimeout(()=>fail(Error('timeout')),600000);
         this.waiting={fail};
         w.onerror=e=>{e.preventDefault();fail(Error('worker'))};
         w.onmessage=({data:d})=>{
@@ -152,21 +177,25 @@ const PymnReview=(()=>{
       })
     }
     at(i){return i?this.moves[i-1].after:this.root}
-    async probe(i,nodes=15000,only='',multi=1){
+    async probe(i,nodes=15000,only='',multi=1,atDepth=0){
       if(this.cancelled)throw Error('cancelled');
-      const key=i+'|'+only+'|'+multi,held=this.cache.get(key);
+      const key=i+'|'+only+'|'+multi+'|'+atDepth,held=this.cache.get(key);
       if(held&&held.budget>=nodes)return held;
       const b=new Chess(this.at(i));
       if(!only&&i===this.moves.length&&(b.isGameOver()||this.draws.has(i))){
         const v=b.isCheckmate()?-20000:0;
         return {v,best:'',pv:'',depth:0,terminal:true}
       }
-      const d=await this.receive('probe',{id:++this.serial,probe:true,root:this.root,
-        path:this.path.slice(0,i).join(' '),nodes,only,multi});
+      const enqueue=queue.then(()=>{
+        if(this.cancelled)throw Error('cancelled');
+        return this.receive('probe',{id:++this.serial,probe:true,root:this.root,path:this.path.slice(0,i).join(' '),nodes,only,multi,atDepth})
+      });
+      queue=enqueue.catch(()=>{});
+      const d=await enqueue;
       if(!d.score||!d.pv||!d.uci||d.uci==='0000')throw Error('no legal review line');
       const best=d.pv.split(' ')[0];
-      if(only&&only!==best)throw Error('unexpected reply');
-      const result={v:cp(d.score),pv:d.pv,depth:d.depth,best,second:d.secondary?.score?cp(d.secondary.score):null,budget:nodes};
+      if(only&&!only.split(' ').includes(best))throw Error('unexpected reply');
+      const result={other:d.secondary?.pv?.split(" ")[0],v:cp(d.score),pv:d.pv,depth:d.depth,best,second:d.secondary?.score&&d.secondary.depth===d.depth&&d.secondary.pv?.split(" ")[0]!==best?cp(d.secondary.score):null,budget:nodes};
       this.cache.set(key,result);
       return result
     }
@@ -174,9 +203,9 @@ const PymnReview=(()=>{
     async verify(i,options,initial){
       const m=this.moves[i],chosen=this.path[i],board=new Chess(m.before);
       if(board.moves().length<2)return null;
-      const principal=await this.probe(i,80000,'',2);
-      if(principal.v < -55)return null;
-      const played=await this.probe(i+1,61000);
+      const principal=await this.probe(i,0,'',2,this.fixed+1);
+      if(principal.v < -35||principal.best!==chosen||principal.depth<=this.fixed&&!mate(principal.v))return null;
+      const played=await this.probe(i+1,0,'',1,this.fixed+1);
       const score=-played.v,unique=principal.second!==null&&principal.best===chosen&&
         cost(principal.v,principal.second)>=7.0;
       if(score < -35||played.terminal||cost(principal.v,score)>2.65)return null;
@@ -187,7 +216,7 @@ const PymnReview=(()=>{
       for(const option of sorted.slice(0,3)){
         if(option.ignored&&(!unique||score<55||!m.san.includes('+')&&!m.captured))continue;
         if(easy&&(!mate(score)||mate(principal.second)))continue;
-        const take=await this.probe(i+1,55000,option.move);
+        const take=await this.probe(i+1,0,option.move,1,this.fixed+1);
         if(take.v>38||cost(score,-take.v)>3.5)continue;
         // A refused offer may be the most important move in an otherwise
         // equal position if accepting it loses. Require concrete compensation.
@@ -220,45 +249,142 @@ const PymnReview=(()=>{
     }
 
 
+    async position(i){
+      if(!this.timeline.has(i)){
+        const a=await this.probe(i,0,'',1,this.fixed);
+        this.timeline.set(i,a)
+      }
+      return this.timeline.get(i)
+    }
     async grade(i){
       const m=this.moves[i],chosen=this.path[i],side=m.color,sign=side==='w'?1:-1;
-      let a=await this.probe(i),b=await this.probe(i+1),offer=null,idea='';
-      if(a.best!==chosen&&(cost(a.v,-b.v)>4||mate(a.v)!==mate(b.v))){
-        a=await this.probe(i,47000);b=await this.probe(i+1,36000)
+      const timeline=await this.position(i),b=await this.position(i+1),book=this.book.has(i+1);
+      const prev=this.moves[i-1],recapture=!!m.captured&&!!(prev?.captured||prev?.promotion)&&prev.to===m.to;
+      const reply=m.captured?new Chess(m.after):null;
+      // A queen exchange can finish on a different square after an intermediate check.
+      const refund=m.captured==='q'&&prev?.captured==='q'&&m.piece!=='q';
+      const routine=recapture||refund||!!reply&&(m.piece==='k'||(!reply.isAttacked(m.to,reply.turn())&&value[m.captured]>=value[m.piece]));
+      const locked=timeline.v===0&&b.v===0&&new Chess(m.before).board().flat().filter(Boolean).length<=5;
+      const board=new Chess(m.before),forced=board.moves().length===1;
+      const middle=i>=20&&i<80&&board.board().flat().filter(Boolean).length>=13;
+      // Grade the player's move against the engine's candidate at the SAME
+      // root, depth and search iteration. Keep the chart independent.
+      let a=timeline,exact=a.best===chosen,vAfter=a.v,second=null,offer=null,idea='',unscored=false;
+      if(!book&&!exact){
+        const pair=await this.probe(i,0,timeline.best+' '+chosen,2,this.fixed);
+        if(pair.best===chosen&&pair.other===timeline.best&&pair.second!==null){a=pair;exact=true;vAfter=pair.v}
+        else if(pair.other===chosen&&pair.second!==null){a=pair;vAfter=pair.second}
+        else unscored=true
       }
-      if(!b.terminal && a.v>=-100 && (a.best===chosen||cost(a.v,-b.v)<3.6)){
-        const options=offers(m);
-        const initial=a.best===chosen&&a.v>=20?motif(m,a.pv,a.v):'';
+      const shorter=!exact&&vAfter< -15000&&vAfter<a.v;
+      const loss=book||exact||unscored?0:Math.max(shorter?5:0,cost(a.v,vAfter));
+      // A scout can reject a candidate, never award a NAG. Only the same
+      // full-depth pair can confirm a genuinely unique first choice.
+      if(!book&&!forced&&!routine&&exact&&timeline.best===chosen&&a.v>=-35&&vAfter>=-65&&loss<2.5){
+        const options=b.terminal?[]:offers(m),initial=!b.terminal&&a.v>=20?motif(m,a.pv,a.v):'';
         if(options.length||initial){
           const it=await this.verify(i,options,initial);
-          if(it){offer=it.offer||null;idea=it.idea||'';a=it.principal;b=it.played}
-          else b=await this.probe(i+1)
+          if(it){offer=it.offer||null;idea=it.idea||''}
+        }
+        if(!offer&&!idea&&new Chess(m.before).moves().length>1){
+          const scout=await this.probe(i,0,'',2,Math.min(9,this.fixed));
+          if(scout.second!=null&&(scout.v-scout.second>=45||cost(scout.v,scout.second)>=4.5||mate(scout.v))){
+            const tie=await this.probe(i,0,'',2,this.fixed);
+            if(tie.best===chosen&&tie.second!=null&&tie.depth===a.depth&&
+               (tie.v-tie.second>=120||cost(tie.v,tie.second)>=10))second=tie.second
+          }
         }
       }
-      const exact=a.best===chosen;
-      const vAfter=mate(b.v)?-b.v-(b.v<0?1:0):-b.v;
-      const loss=exact?0:cost(a.v,vAfter);
-      const grade=offer||idea?'brilliant':label(loss,exact,a.v,vAfter);
-      const cpl=exact?0:Math.max(0,clamp(a.v,-1000,1000)-clamp(vAfter,-1000,1000));
+      const grade=book||unscored?'good':offer||idea?'brilliant':label(loss,exact,a.v,vAfter,second);
+      const cpl=book||unscored||exact?0:Math.max(0,clamp(a.v,-1000,1000)-clamp(vAfter,-1000,1000));
       const best=new Chess(m.before).move(a.best);
-      return {ply:i+1,side,grade,offer,idea,uci:chosen,san:m.san,display:number(m,m.before),
+      return {ply:i+1,side,grade,book,offer,idea,uci:chosen,san:m.san,display:number(m,m.before),
         best:a.best,suggestion:best.san,pv:a.pv.split(' ').slice(0,8),line:notation(m.before,a.pv),
-        whiteBefore:sign*a.v,whiteAfter:sign*vAfter,depth:a.depth,loss:Math.round(loss*10)/10,accuracy:accuracy(loss),cpl}
+        whiteBefore:sign*timeline.v,whiteAfter:-sign*b.v,delta_cp:book||unscored?null:Math.max(0,a.v-vAfter),rootBest:a.v,rootPlayed:vAfter,rootDepth:a.depth,recapture,routine,locked,middle,forced,unscored,depth:timeline.depth,afterDepth:b.depth,second,loss:Math.round(loss*10)/10,accuracy:vAfter< -15000&&vAfter<a.v?Math.min(95,accuracy(loss)):accuracy(loss),cpl}
     }
     async run(record,step){
       await this.open();
+      if(record.rows.length&&record.boundary?.ply===record.rows.length)this.timeline.set(record.rows.length,record.boundary.evaluation);
       for(let i=record.rows.length;i<this.moves.length;i++){
         const row=await this.grade(i);
         if(this.cancelled)throw Error('cancelled');
-        record.rows.push(row);
+        record.rows.push(row);this.timeline.delete(i);
+        record.boundary={ply:i+1,evaluation:this.timeline.get(i+1)};
         for(const k of this.cache.keys())if(Number(k.split('|')[0])<=i)this.cache.delete(k);
         await step(row)
       }
       if(this.cancelled)throw Error('cancelled');
+      record.activeStats={w:stats(record.rows,"w","middle"),b:stats(record.rows,"b","middle")};
       record.stats={w:stats(record.rows,'w'),b:stats(record.rows,'b')};
-      record.complete=true;record.finishedAt=Date.now();
+      delete record.boundary;record.complete=true;record.finishedAt=Date.now();
       return record
     }
   }
-  return {Session,version,stats,chance,notation,offers}
+  const versionFor=id=>id==='sf19'?'stockfish-19.0.2-lite-root-d14':version;
+  const engineName=id=>id==='sf19'?'Stockfish 19 Lite':'PYMN 7.2';
+  return {Session,version,versionFor,engineName,stats,chance,notation,offers,label,bookSet}
 })();
+
+// developed by peymaan abedinpour peymaanabedinpour.ir
+// Separate UCI endpoint for post-game review. No access to either playing worker.
+async function localStockfish19(){
+ if(!globalThis.WebAssembly)throw Error('Stockfish 19 requires WebAssembly');
+ const url=new URL('assets/stockfish-19-lite-single.js',document.baseURI);
+ const resources=[];
+ async function loadFileEngine(){
+  if(!globalThis.SF19File)await new Promise((ok,fail)=>{
+   const t=document.createElement('script');t.src='./assets/sf-file.js';t.onload=()=>{t.remove();ok()};t.onerror=fail;document.head.appendChild(t)
+  });
+  // file:// workers have an opaque origin. Serve only the embedded WASM
+  // to this particular worker, without relying on a cross-origin blob fetch.
+  const bootstrap='const bytes19=Uint8Array.from(atob("'+SF19File[0]+'"),c=>c.charCodeAt(0));self.fetch=async function(input){if(input!=="local19.wasm")throw Error("unknown resource");return new Response(bytes19,{headers:{"Content-Type":"application/wasm"}})};\n';
+  const code=Uint8Array.from(atob(SF19File[1]),c=>c.charCodeAt(0));
+  resources.push(URL.createObjectURL(new Blob([bootstrap,code],{type:'text/javascript'})));
+  return resources[0]+'#local19.wasm'
+ }
+ const endpoint=new Worker(location.protocol==='file:'?await loadFileEngine():url,{name:'Stockfish 19 | review'});
+ let current=null,identified=false,ready=false,closed=false,multi=1,received=new Map();
+ function signal(data){if(!closed)port.onmessage?.({data})}
+ const send=t=>endpoint.postMessage(t);
+ const port={
+  terminate(){closed=true;current=null;endpoint.terminate();resources.forEach(v=>URL.revokeObjectURL(v));received.clear()},
+  postMessage(d){
+   if(!ready||current||!d?.probe||!/^[1-8prnbqkPRNBQK\/ wba-h0-9-]+$/.test(d.root)||!/^[a-h1-8qnrb ]*$/.test(d.path||'')||!/^[a-h1-8qnrb ]*$/.test(d.only||''))throw Error('Invalid UCI probe');
+   current=d;received.clear();
+   const count=d.multi===2?2:1;
+   if(count!==multi){multi=count;send('setoption name MultiPV value '+multi)}
+   send('position fen '+d.root+(d.path?' moves '+d.path:''));
+   const limit=d.atDepth?'depth '+Math.min(30,Math.max(1,d.atDepth|0)):'nodes '+Math.max(1,d.nodes|0);
+   send('go '+limit+(d.only?' searchmoves '+d.only:''))
+  }
+ };
+ endpoint.onmessage=({data})=>{
+  const t=String(data).trim();
+  if(t.startsWith('id name '))identified=/\bStockfish 19\b/i.test(t);
+  if(t==='uciok'){
+   if(!identified){signal({type:'error',message:'Wrong Stockfish build'});return}
+   send('setoption name Hash value 16');send('ucinewgame');send('isready');return
+  }
+  if(t==='readyok'&&!ready){ready=true;signal({type:'ready',mode:'sf19'});return}
+  if(!current)return;
+  if(t.startsWith('info depth ')&&t.includes(' pv ')&&!/\b(upperbound|lowerbound)\b/.test(t)){
+   const fields=t.split(' '),get=k=>Number(fields[fields.indexOf(k)+1]||0);
+   const depth=get('depth'),index=get('multipv')||1,score=t.match(/\bscore (cp|mate) (-?\d+)/);
+   if(score&&depth){
+    const group=received.get(depth)||[];
+    group[index-1]={depth,seldepth:get('seldepth'),score:score[1]+' '+score[2],nodes:get('nodes'),pv:t.split(' pv ')[1].trim()};
+    received.set(depth,group)
+   }
+  }
+  if(t.startsWith('bestmove ')){
+   const {id}=current;current=null;
+   const complete=Array.from(received.values()).reverse();
+   const line=complete.find(g=>g[0]&&(multi===1||g[1]))||complete.find(g=>g[0]);
+   if(!line){signal({type:'error',message:'No scored principal variation'});return}
+   signal({type:'probe',id,...line[0],secondary:line[1]||null,uci:line[0].pv.split(' ')[0]})
+  }
+ };
+ endpoint.onerror=e=>port.onerror?.(e);
+ send('uci');return port
+}
+

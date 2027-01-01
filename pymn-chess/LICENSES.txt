@@ -946,3 +946,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+Stockfish 19 Lite, single-threaded browser port by Nathan Rugg and contributors.
+Unmodified binaries from stockfish@19.0.2. Separate offline UCI program.
+Copyright (C) the Stockfish developers and contributors.
+GNU GPL v3. The proprietary PYMN license does not apply to Stockfish.
+See assets/stockfish-GPL-3.txt
+Corresponding source and build scripts https://github.com/nmrugg/stockfish.js/tree/v19.0.2
+Source archive https://github.com/nmrugg/stockfish.js/archive/refs/tags/v19.0.2.zip
+Build command npm run build-single-lite
+Syzygy WDL outcomes derived with python-chess offline. Table source
+https://tablebase.lichess.ovh/tables/standard/3-4-5-wdl/

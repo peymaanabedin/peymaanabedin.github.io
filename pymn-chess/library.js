@@ -93,7 +93,7 @@ const GamesPage=(()=>{
   for(const line of start.split(/\r?\n/)){
    if(!line.trim())continue;
    if(!line.trimStart().startsWith('['))break;
-   const m=/^\s*\[(White|Black|WhiteType|BlackType|Result|PymnStyle|PymnCharacter|TimeControl|Event)\s+"((?:\\.|[^"\\])*)"\s*\]/i.exec(line);
+   const m=/^\s*\[(White|Black|WhiteType|BlackType|PymnUserSide|Result|PymnStyle|PymnCharacter|TimeControl|Event)\s+"((?:\\.|[^"\\])*)"\s*\]/i.exec(line);
    if(m)tags[m[1].toLowerCase()]=m[2].trim()
   }
   const label={w:tags.white||data.w||g.names?.w||'',b:tags.black||data.b||g.names?.b||''};
@@ -107,6 +107,9 @@ const GamesPage=(()=>{
    }
    if(!user&&!g.names&&(g.side==='b'||g.side==='w')&&!label.w&&!label.b&&Number.isFinite(g.minutes))user=g.side
   }
+  const explicit=g.rated?.w==='me'?'w':g.rated?.b==='me'?'b':/^[wb]$/.test(tags.pymnuserside||'')?tags.pymnuserside:'';
+  if(explicit)user=explicit;
+  if(g.rated&&!['me'].includes(g.rated.w)&&g.rated.b!=='me'||parsePair({PymnCharacter:tags.pymncharacter})||isEngine('w')&&isEngine('b'))user='';
   const local=user&&(isPymn(other(user))||!label[other(user)]);
   const matchup=parsePair({PymnCharacter:tags.pymncharacter});
   const recorded=matchup?'':tags.pymnstyle||tags.pymncharacter||data.style||(!g.importedGame&&(local||g.userSide)&&g.style);
@@ -119,6 +122,33 @@ const GamesPage=(()=>{
   const engines={w:isEngine('w')||(local&&user==='b'),b:isEngine('b')||(local&&user==='w')};
   const metadata={matchup,outcome,speed,user,score,style,engines,local:!!local};
   metaCache.set(g,metadata);return metadata
+ }
+ let scope='mine';
+ function bucket(g){
+  const m=gameMeta(g);
+  if(m.matchup||m.engines.w&&m.engines.b||g.rated&&g.rated.w!=='me'&&g.rated.b!=='me')return 'watch';
+  return m.user?'mine':'file'
+ }
+ function mapResults(entries){
+   const pane=$('resultMap'),root=$('resultCells');root.replaceChildren();
+   pane.hidden=scope!=='mine'||!entries.length;
+   if(pane.hidden)return;
+   const types={win:'won',draw:'split',loss:'lost',unfinished:'live'},texts={win:'برد',draw:'مساوی',loss:'باخت',unfinished:'ناتمام'};
+   const fragment=document.createDocumentFragment();
+   $('unfinishedKey').hidden=!entries.some(g=>gameMeta(g).outcome==='unfinished');
+   for(const [i,g] of entries.entries()){
+    const meta=gameMeta(g),which=meta.outcome,cell=node('button','mapGame '+types[which]);
+    const date=Number.isFinite(g.when)?new Date(g.when).toLocaleDateString('fa-IR',{month:'short',day:'numeric'}):'';
+    const opp=meta.style?seatName(meta.style):g.card?.[other(meta.user)]||'';
+    cell.type='button';cell.dataset.result=which;cell.dataset.game=g.id;
+    cell.title=[num(entries.length-i),texts[which],opp,date].filter(Boolean).join(' · ');
+    cell.setAttribute('aria-label',cell.title);
+    cell.onfocus=cell.onmouseenter=()=>{$('mapHint').textContent=cell.title};
+    cell.onblur=cell.onmouseleave=()=>{$('mapHint').textContent='برای باز کردن بازی روی مربع بزن'};
+    cell.onclick=()=>g.resume?Club.continueMatch(g):loadEntry(g);
+    fragment.append(cell)
+   }
+   root.append(fragment);root.scrollTop=0
  }
  function historyStats(games){
   const groups={any:games.length,bullet:0,blitz:0,rapid:0,other:0},current=[];
@@ -323,12 +353,21 @@ const GamesPage=(()=>{
  }
  function drawList(){
   generation++;cancelAnimationFrame(frame);count=0;
-  const archive=safeGames(),games=historyStats(archive),reviewed=games.filter(g=>g.report?.complete),unfinished=games.filter(g=>gameMeta(g).outcome==='unfinished');
+  const pool={mine:[],watch:[],file:[]};
+  for(const game of safeGames())pool[bucket(game)].push(game);
+  for(const tab of $('archiveScope').querySelectorAll('button')){
+   tab.setAttribute('aria-pressed',String(tab.dataset.scope===scope));
+   tab.querySelector('b').textContent=num(pool[tab.dataset.scope].length)
+  }
+  $('library').dataset.scope=scope;
+  $('libraryTitle').textContent=scope==='mine'?'بازی‌های من':scope==='watch'?'بازی‌های تماشایی':'بازی‌های واردشده';
+  const archive=pool[scope],games=historyStats(archive),reviewed=games.filter(g=>g.report?.complete),unfinished=games.filter(g=>gameMeta(g).outcome==='unfinished');
   for(const [i,a] of [games,reviewed,unfinished].entries()){
     const btn=$('shelfTabs').querySelector('[data-group="'+modes[i]+'"]');
     btn.setAttribute('aria-pressed',String(modes[i]===filter));btn.querySelector('b').textContent=num(a.length)
   }
   list=filter==='reviewed'?reviewed:filter==='unfinished'?unfinished:games;
+  mapResults(list);
   $('archiveList').replaceChildren();$('emptyGames').hidden=!!list.length;
   $('emptyGames').querySelector('b').textContent=!games.length?'هنوز بازی‌ای ذخیره نشده':filter==='reviewed'?'آنالیز کاملی ذخیره نشده':'بازی ناتمامی نداری';
   $('emptyGames').querySelector('p').textContent=!games.length?'بعد از بازی، موقعیت آخر آن را اینجا می‌بینی. می‌توانی یک فایل PGN هم باز کنی.':filter==='reviewed'?'از فهرست بازی‌ها روی «آنالیز» بزن.':'بازی‌های ذخیره‌شده قبل از پایان اینجا می‌آیند.';
@@ -347,6 +386,7 @@ const GamesPage=(()=>{
  function enter(){
   if(open()||!PymnLibrary.ready)return;
 
+  if(CupPage.open())CupPage.close('shelf');
   const fromPage=location.hash==='#games';
   if(!fromPage)try{window.history.pushState({pymnShelf:true},'','#games')}catch{location.hash='games'}
   pauseReplay();Studio.suspend();KingScene.cancel();cleanDrag();
@@ -360,6 +400,7 @@ const GamesPage=(()=>{
   const saved=fromPage?window.history.state?.shelfView:null;
   $('headerHistory').setAttribute('aria-expanded','true');
   pace=paces.includes(saved?.pace)?saved.pace:'any';result=Object.hasOwn(resultFa,saved?.result)?saved.result:'any';
+  scope=['watch','file'].includes(saved?.scope)?saved.scope:'mine';
   filter=modes.includes(saved?.group)?saved.group:'all';
   pageSize=Math.min(Math.max(12,Number(saved?.size)||0),Math.max(12,safeGames().length));drawList();pageSize=12;
   window.scrollTo(0,0);$('libraryTitle').focus({preventScroll:true});
@@ -369,7 +410,7 @@ const GamesPage=(()=>{
   if(!open())return;
   generation++;cancelAnimationFrame(frame);
   if(target==='game'&&location.hash==='#games')try{
-   window.history.replaceState({...window.history.state,shelfView:{group:filter,size:count,y:scrollY,pace,result}},'',location.href)
+   window.history.replaceState({...window.history.state,shelfView:{scope,group:filter,size:count,y:scrollY,pace,result}},'',location.href)
   }catch{}
   $('headerHistory').setAttribute('aria-expanded','false');$('library').hidden=true;document.body.classList.remove('showShelf');$('layout').inert=false;
   document.title=title;stagedLoad=null;importedGames=[];
@@ -393,6 +434,9 @@ const GamesPage=(()=>{
  }
  function bindPage(){
   setupStats();
+  for(const tab of $('archiveScope').querySelectorAll('button'))tab.onclick=()=>{
+   scope=tab.dataset.scope;pace=result='any';setFilter('all',false)
+  };
   $('backFromGames').onclick=()=>leave();
   $('moreGames').onclick=append;
   for(const btn of $('shelfTabs').querySelectorAll('button'))btn.onclick=()=>{if(btn.dataset.group==='unfinished')result='any';setFilter(btn.dataset.group,false)};

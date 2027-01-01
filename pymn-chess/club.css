@@ -1,39 +1,39 @@
 /* developed by peymaan abedinpour peymaanabedinpour.ir */
-#clubBox .eventGames .ecoCode{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;min-width:39px;border-radius:6px;padding:3px 6px;font:700 12px/1.2 Arial,sans-serif;letter-spacing:.035em;background:var(--chosen);color:var(--textorange)}
-#clubBox .eventGames article{margin:0;border-radius:17px;border:1px solid var(--stroke-ui);padding:0;background:var(--surface);overflow:hidden;position:relative}
-#clubBox .eventGames .openGame{border-radius:0;display:grid;grid-template-columns:var(--thumb) minmax(0,1fr);column-gap:22px;padding:15px;direction:ltr;--thumb:185px;color:var(--fg);white-space:normal;font-weight:400;align-items:center;min-height:0}
-#clubBox .eventGames .openGame:focus-visible{outline-offset:-3px}
-#clubBox .eventGames .openGame:active{transform:scale(.992)}
-#clubBox .eventGames .playerRow bdi{font:800 17px/1.55 Yekan,Arial,sans-serif;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
-#clubBox .eventGames .fullLine{font:400 13px/1.4 Arial,Yekan,sans-serif;color:var(--faint);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:right}
-#clubBox .eventGames .gameTools .savedReport{min-height:42px;padding:2px 13px;gap:6px;color:var(--faint);font-size:14px;font-weight:700;width:auto;border:0;border-radius:9px;white-space:nowrap}
-#clubBox .eventGames .gameTools .savedReport{color:var(--cue)}
-#clubBox .eventGames .gameTools .analysisAction:not(.savedReport){color:var(--textorange)}
-#clubBox .eventGames .gameTools .readGame{color:var(--fg)}
-#clubBox .eventGames .gameTools .pgnSave{margin-inline-start:auto}
-#clubBox .eventGames .gameTools .icon{width:17px;height:17px}
-#clubBox .eventGames .gameTools .readGame .icon{width:13px;height:13px}
-#clubBox .eventGames .gameTools bdi{font-size:12px}
-#clubBox .eventGames .pendingCard .finalBoard{opacity:.18}
-#clubBox .eventGames article{border-radius:14px}
-#clubBox .eventGames .playerRow bdi{font-size:15px}
-#clubBox .eventGames .fullLine{font-size:11.5px}
-#clubBox .eventGames .ecoCode{min-width:32px;font-size:11px;padding:2px 4px}
-#clubBox .eventGames .gameTools .savedReport{font-size:13px;gap:5px;padding:1px 9px;min-width:40px}
-#clubBox .eventGames .gameTools .savedReport{font-size:12px;padding:2px 6px;gap:4px}
-#clubBox .eventGames .gameTools .pgnSave bdi{display:none}
-#clubBox .eventGames .gameTools button:hover{background:var(--soft)}
-#clubBox .eventGames article:hover{border-color:color-mix(in srgb,var(--orange) 54%,var(--stroke-ui))}
-#clubBox .eventGames .openGame:hover{background:color-mix(in srgb,var(--raised) 57%,transparent)}
-#clubBox .eventGames article:not(.pendingCard){animation:listIn .225s ease-out}
-#clubBox .eventGames .gameFlags{display:inline-flex;align-items:center;gap:5px}
-#clubBox .eventGames .gameFlags{min-height:0;flex-wrap:wrap;gap:6px;margin-block:2px}
-#clubBox .eventGames .gameFlags:empty{display:none}
-#clubBox .eventGames .summaryGame{gap:3px}
-#clubBox .eventGames .summaryGame .gameFacts{margin-top:0}
-#clubBox .eventGames .gameTop time{direction:rtl}
-#clubBox .eventGames .summaryGame{gap:1px}
-#clubBox .eventGames .playerRow bdi{font-size:14px}
+:is(#clubBox,#cupsPage) .eventGames .ecoCode{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;min-width:39px;border-radius:6px;padding:3px 6px;font:700 12px/1.2 Arial,sans-serif;letter-spacing:.035em;background:var(--chosen);color:var(--textorange)}
+:is(#clubBox,#cupsPage) .eventGames article{margin:0;border-radius:17px;border:1px solid var(--stroke-ui);padding:0;background:var(--surface);overflow:hidden;position:relative}
+:is(#clubBox,#cupsPage) .eventGames .openGame{border-radius:0;display:grid;grid-template-columns:var(--thumb) minmax(0,1fr);column-gap:22px;padding:15px;direction:ltr;--thumb:185px;color:var(--fg);white-space:normal;font-weight:400;align-items:center;min-height:0}
+:is(#clubBox,#cupsPage) .eventGames .openGame:focus-visible{outline-offset:-3px}
+:is(#clubBox,#cupsPage) .eventGames .openGame:active{transform:scale(.992)}
+:is(#clubBox,#cupsPage) .eventGames .playerRow bdi{font:800 17px/1.55 Yekan,Arial,sans-serif;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+:is(#clubBox,#cupsPage) .eventGames .fullLine{font:400 13px/1.4 Arial,Yekan,sans-serif;color:var(--faint);text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:right}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .savedReport{min-height:42px;padding:2px 13px;gap:6px;color:var(--faint);font-size:14px;font-weight:700;width:auto;border:0;border-radius:9px;white-space:nowrap}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .savedReport{color:var(--cue)}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .analysisAction:not(.savedReport){color:var(--textorange)}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .readGame{color:var(--fg)}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .pgnSave{margin-inline-start:auto}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .icon{width:17px;height:17px}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .readGame .icon{width:13px;height:13px}
+:is(#clubBox,#cupsPage) .eventGames .gameTools bdi{font-size:12px}
+:is(#clubBox,#cupsPage) .eventGames .pendingCard .finalBoard{opacity:.18}
+:is(#clubBox,#cupsPage) .eventGames article{border-radius:14px}
+:is(#clubBox,#cupsPage) .eventGames .playerRow bdi{font-size:15px}
+:is(#clubBox,#cupsPage) .eventGames .fullLine{font-size:11.5px}
+:is(#clubBox,#cupsPage) .eventGames .ecoCode{min-width:32px;font-size:11px;padding:2px 4px}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .savedReport{font-size:13px;gap:5px;padding:1px 9px;min-width:40px}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .savedReport{font-size:12px;padding:2px 6px;gap:4px}
+:is(#clubBox,#cupsPage) .eventGames .gameTools .pgnSave bdi{display:none}
+:is(#clubBox,#cupsPage) .eventGames .gameTools button:hover{background:var(--soft)}
+:is(#clubBox,#cupsPage) .eventGames article:hover{border-color:color-mix(in srgb,var(--orange) 54%,var(--stroke-ui))}
+:is(#clubBox,#cupsPage) .eventGames .openGame:hover{background:color-mix(in srgb,var(--raised) 57%,transparent)}
+:is(#clubBox,#cupsPage) .eventGames article:not(.pendingCard){animation:listIn .225s ease-out}
+:is(#clubBox,#cupsPage) .eventGames .gameFlags{display:inline-flex;align-items:center;gap:5px}
+:is(#clubBox,#cupsPage) .eventGames .gameFlags{min-height:0;flex-wrap:wrap;gap:6px;margin-block:2px}
+:is(#clubBox,#cupsPage) .eventGames .gameFlags:empty{display:none}
+:is(#clubBox,#cupsPage) .eventGames .summaryGame{gap:3px}
+:is(#clubBox,#cupsPage) .eventGames .summaryGame .gameFacts{margin-top:0}
+:is(#clubBox,#cupsPage) .eventGames .gameTop time{direction:rtl}
+:is(#clubBox,#cupsPage) .eventGames .summaryGame{gap:1px}
+:is(#clubBox,#cupsPage) .eventGames .playerRow bdi{font-size:14px}
 /* developed by peymaan abedinpour peymaanabedinpour.ir */
 #myAccount{display:grid;place-items:center;width:44px;height:44px;min-width:0;padding:0;background:transparent}
 .pAvatar{display:block;width:100%;height:100%;overflow:visible}
@@ -52,23 +52,23 @@
 #cupTab .icon,#pastEvents .icon:first-child,#liveCompetition .icon{color:var(--textorange)}
 #clubBox,#notes{color:var(--fg);padding:0;background:var(--surface);border:1px solid var(--stroke-ui);border-radius:22px;width:min(450px,calc(100vw - 28px));max-height:calc(var(--liveH,100dvh) - 26px);max-width:100%;overscroll-behavior:contain}
 #clubBox[open]{display:flex;flex-direction:column;overflow:hidden;margin:auto;animation:clubIn .2s ease-out}
-#clubBox.tournament{width:min(535px,calc(100vw - 24px))}
+
 #clubBox::backdrop,#notes::backdrop{background:#020a1bc2;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
 @keyframes clubIn{from{transform:translateY(16px);opacity:0}}
 #clubContent{padding:0 18px 18px;flex:0 1 auto;overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--soft) transparent;scroll-padding:10px 0 64px}
 .clubHead{display:flex;align-items:center;gap:4px;flex-shrink:0;padding:9px 13px 7px;margin-bottom:7px}
 .clubHead h2{margin:0 5px 0 auto;outline:none;font-size:20px;line-height:1.6;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-#clubBox button{transition:background .16s,box-shadow .16s,transform .16s}
-#clubBox button:active:not(:disabled){transform:scale(.98)}
-#clubBox button:disabled{opacity:.48}
-#clubBox button .icon,#notes .icon{flex-shrink:0;width:20px;height:20px}
-#clubBox .full,#notes .full,#returnCup,.quickLinks button,.accountTools button,.cupTop button,#liveCompetition,.cupReturn,#pastEvents{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:7px 13px;border-radius:12px;font-weight:700;font-size:15px}
-#clubBox .full,#returnCup,#pastEvents,#liveCompetition,.cupReturn{width:100%}
-#clubBox button.primary{background:var(--orange);font-size:16px;min-height:47px;color:#111827;font-weight:800}
-#clubBox .segments{display:flex;flex:1;gap:4px;padding:4px;border-radius:13px;background:var(--bg);border:1px solid color-mix(in srgb,var(--stroke-ui) 68%,transparent)}
+:is(#clubBox,#cupsPage) button{transition:background .16s,box-shadow .16s,transform .16s}
+:is(#clubBox,#cupsPage) button:active:not(:disabled){transform:scale(.98)}
+:is(#clubBox,#cupsPage) button:disabled{opacity:.48}
+:is(#clubBox,#cupsPage) button .icon,#notes .icon{flex-shrink:0;width:20px;height:20px}
+:is(#clubBox,#cupsPage) .full,#notes .full,#returnCup,.quickLinks button,.accountTools button,.cupTop button,#liveCompetition,.cupReturn,#pastEvents{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:7px 13px;border-radius:12px;font-weight:700;font-size:15px}
+:is(#clubBox,#cupsPage) .full,#returnCup,#pastEvents,#liveCompetition,.cupReturn{width:100%}
+:is(#clubBox,#cupsPage) button.primary{background:var(--orange);font-size:16px;min-height:47px;color:#111827;font-weight:800}
+:is(#clubBox,#cupsPage) .segments{display:flex;flex:1;gap:4px;padding:4px;border-radius:13px;background:var(--bg);border:1px solid color-mix(in srgb,var(--stroke-ui) 68%,transparent)}
 .segments button,.quickLinks button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;line-height:1.4}
-#clubBox .segments button{padding:6px;min-height:38px;color:var(--muted);font-size:15px;font-weight:700;border-radius:9px;background:none}
-#clubBox .segments button[aria-pressed=true],#clubBox .roster button[aria-pressed=true]{color:var(--textorange);background:var(--chosen);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--orange) 70%,transparent)}
+:is(#clubBox,#cupsPage) .segments button{padding:6px;min-height:38px;color:var(--muted);font-size:15px;font-weight:700;border-radius:9px;background:none}
+:is(#clubBox,#cupsPage) .segments button[aria-pressed=true],:is(#clubBox,#cupsPage) .roster button[aria-pressed=true]{color:var(--textorange);background:var(--chosen);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--orange) 70%,transparent)}
 .clubHint,#backupState,.warning{font-size:14px;line-height:1.95;color:var(--faint);margin:10px 0}
 .clubField{display:block;margin-bottom:14px}
 .clubField b,.avatarTop b,.groupHeading{display:block;margin:0 0 6px;font-size:15px;font-weight:800}
@@ -96,11 +96,11 @@
 .myNumbers b{font-size:17px}
 .myNumbers>div+div{border-inline-start:1px solid var(--stroke-ui)}
 .myNumbers>div:first-child b,.gain.up{color:#36d2aa}
-.myNumbers>div:last-child b,.gain.down,.warning,#clubBox #wipeBtn{color:#ff8191}
+.myNumbers>div:last-child b,.gain.down,.warning,:is(#clubBox,#cupsPage) #wipeBtn{color:#ff8191}
 [data-bright] .myNumbers>div:first-child b,[data-bright] .gain.up{color:#087454}
-[data-bright] :is(.myNumbers>div:last-child b,.gain.down,.warning,#clubBox #wipeBtn){color:#b42747}
-#clubBox #wipeBtn{margin-top:20px;border:1px solid currentColor;background:#e43c600c}
-#clubBox #acceptData{background:#be3151;color:#fff}
+[data-bright] :is(.myNumbers>div:last-child b,.gain.down,.warning,:is(#clubBox,#cupsPage) #wipeBtn){color:#b42747}
+:is(#clubBox,#cupsPage) #wipeBtn{margin-top:20px;border:1px solid currentColor;background:#e43c600c}
+:is(#clubBox,#cupsPage) #acceptData{background:#be3151;color:#fff}
 .avatarTop{margin-top:12px}
 #avatarName{font-size:13px;color:var(--textorange)}
 #faceGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:7px 0 16px}
@@ -122,17 +122,17 @@
 .pill,.cupChip{padding:2px 8px;border-radius:8px;color:var(--textorange);background:var(--chosen);display:inline-flex;align-items:center;gap:3px}
 .pill.mint{background:#20c59822;color:#29bb97}
 .cupChip{font-size:11px;padding:2px 5px}
-#clubBox .cupChip .icon,.cupChip .icon{width:14px;height:14px}
+:is(#clubBox,#cupsPage) .cupChip .icon,.cupChip .icon{width:14px;height:14px}
 .cupChip .icon{flex-shrink:0}
-#clubBox .roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-#clubBox .roster button{display:flex;align-items:center;justify-content:flex-start;min-width:0;text-align:start;padding:9px;gap:7px;font-size:14px;font-weight:800;border-radius:13px;background:var(--raised);color:var(--fg)}
+:is(#clubBox,#cupsPage) .roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+:is(#clubBox,#cupsPage) .roster button{display:flex;align-items:center;justify-content:flex-start;min-width:0;text-align:start;padding:9px;gap:7px;font-size:14px;font-weight:800;border-radius:13px;background:var(--raised);color:var(--fg)}
 .roster button span{white-space:normal;line-height:1.55}
-#clubBox .roster .face,#clubBox .roster button>.icon{width:34px;height:34px;flex-shrink:0}
-#clubBox .roster button>.icon{width:26px;height:26px;color:var(--textorange)}
+:is(#clubBox,#cupsPage) .roster .face,:is(#clubBox,#cupsPage) .roster button>.icon{width:34px;height:34px;flex-shrink:0}
+:is(#clubBox,#cupsPage) .roster button>.icon{width:26px;height:26px;color:var(--textorange)}
 .roster small{display:block;color:var(--muted);font-size:12px}
 .roster button>i:last-child{margin-inline-start:auto}
 .roster button[aria-pressed=false]>i:last-child{display:none}
-#clubBox .roster button>i:last-child .icon{width:16px}
+:is(#clubBox,#cupsPage) .roster button>i:last-child .icon{width:16px}
 .stickyFoot{background:var(--surface);position:sticky;bottom:-19px;margin:8px -3px -5px;padding:13px 3px 7px;z-index:3;border-top:1px solid var(--stroke-ui);font-size:14px;color:var(--faint)}
 .stickyFoot button{padding:4px 14px;min-height:44px;border-radius:12px}
 .pastCup{width:100%;padding:13px;border:1px solid var(--stroke-ui);background:var(--bg);border-radius:15px;display:grid;gap:9px;margin-bottom:10px;text-align:start}
@@ -144,8 +144,8 @@
 .cupMeter i{display:block;border-radius:6px;background:var(--orange);height:100%}
 .cupStatus{justify-content:flex-start;color:var(--faint);font-size:14px;margin:9px 0}
 .cupTop>div{gap:4px}
-#clubBox .cupTop button{font-size:13px;gap:5px;padding:5px 8px}
-#clubBox #nextCup{margin:14px 0 10px;white-space:normal;line-height:1.5}
+:is(#clubBox,#cupsPage) .cupTop button{font-size:13px;gap:5px;padding:5px 8px}
+:is(#clubBox,#cupsPage) #nextCup{margin:14px 0 10px;white-space:normal;line-height:1.5}
 .cupTabs{margin:12px 0}
 .standing,.scoreLine,.scoreHead{display:grid;align-items:center;border-bottom:1px solid color-mix(in srgb,var(--stroke-ui) 63%,transparent);padding:10px 4px;column-gap:5px;grid-template-columns:21px minmax(0,1fr) 31px 86px 42px;font-size:14px}
 .standing>span:nth-child(2),.scoreLine>div,.fixture span{display:flex;align-items:center;gap:7px;min-width:0;word-break:break-word}
@@ -171,11 +171,11 @@
 .pastElo{justify-content:flex-start;direction:rtl}
 .cupReturn{border-radius:0;background:none;color:var(--faint);border-top:1px solid var(--stroke-ui);justify-content:flex-start;font-size:13px}
 .eventGames{display:grid;gap:10px;--thumb:39%}
-#clubBox .eventGames .openGame{padding:10px;column-gap:11px;align-items:center}
-#clubBox .eventGames .gameTools{display:flex;padding-inline:5px}
-#clubBox .eventGames .gameTools button{font-size:13px;gap:3px;padding:6px 7px;display:flex;align-items:center}
-#clubBox .eventGames .summaryGame{gap:3px}
-#clubBox .eventGames .cupReturn{display:none}
+:is(#clubBox,#cupsPage) .eventGames .openGame{padding:10px;column-gap:11px;align-items:center}
+:is(#clubBox,#cupsPage) .eventGames .gameTools{display:flex;padding-inline:5px}
+:is(#clubBox,#cupsPage) .eventGames .gameTools button{font-size:13px;gap:3px;padding:6px 7px;display:flex;align-items:center}
+:is(#clubBox,#cupsPage) .eventGames .summaryGame{gap:3px}
+:is(#clubBox,#cupsPage) .eventGames .cupReturn{display:none}
 @media(max-width:800px){
  .topbar nav #about,.topbar nav #install{display:none!important}
  body .topbar nav #myAccount{flex:1 1 0;width:auto;max-width:44px}
@@ -186,12 +186,12 @@
  .clubHead{padding-block:5px}
  #clubBox.installBox{margin:auto;inset:0;border-radius:22px;width:calc(100vw - 26px)}
  #saveSeal:not(:has(.saved)){overflow:hidden;max-width:42px;white-space:nowrap}
- #clubBox #faceGrid{max-width:352px;margin:7px auto 13px}
+ :is(#clubBox,#cupsPage) #faceGrid{max-width:352px;margin:7px auto 13px}
  #setup .modeTabs button{min-height:38px}
  .standing,.scoreLine{font-size:13px}
- #clubBox .roster button{font-size:13px;gap:5px;padding:8px}
+ :is(#clubBox,#cupsPage) .roster button{font-size:13px;gap:5px;padding:8px}
  #study .studyTop #noteAction{padding:0 3px}
- #clubBox .quickLinks button{font-size:14px;gap:4px;padding-inline:5px}
+ :is(#clubBox,#cupsPage) .quickLinks button{font-size:14px;gap:4px;padding-inline:5px}
 }
 @media(max-width:370px){
  .standing{grid-template-columns:14px minmax(0,1fr) 22px 76px 32px;gap:3px}
@@ -199,12 +199,12 @@
  .standing .face,.standing .pAvatar,.scoreLine .face,.scoreLine .pAvatar{width:24px;height:24px}
  .scoreHead,.scoreLine{grid-template-columns:minmax(0,1fr) 70px 65px}
  .cupTop .pill{font-size:11px;padding:2px 5px}
- #clubBox .cupTop button{padding:5px}
+ :is(#clubBox,#cupsPage) .cupTop button{padding:5px}
  #study .studyTop #noteAction bdi,#study .studyTop #saveSeal{display:none}
  #study .studyTop #noteAction{min-width:31px}
  .stickyFoot{font-size:13px}.stickyFoot button{font-size:14px!important;padding-inline:9px}
- #clubBox .roster .face{width:28px;height:28px}
- #clubBox .roster button{padding:7px 5px;gap:4px}
+ :is(#clubBox,#cupsPage) .roster .face{width:28px;height:28px}
+ :is(#clubBox,#cupsPage) .roster button{padding:7px 5px;gap:4px}
  .roster button>i:last-child{display:none}
 }
 @media(prefers-reduced-motion:reduce){.pAvatar *{animation:none!important}}
@@ -245,7 +245,7 @@
 #sideCard bdi{font:650 14px system-ui,Arial}
 #sideCard .icon,#nextPersonal .icon{width:16px;height:16px}
 #sideCard b{font-size:15px}
-#clubBox .fixture.nowPlaying{box-shadow:inset 0 0 0 1px #26c7a37a;background:#26c7a311}
+:is(#clubBox,#cupsPage) .fixture.nowPlaying{box-shadow:inset 0 0 0 1px #26c7a37a;background:#26c7a311}
 .fixture.nowPlaying bdi{color:var(--mintAir)}
 #startSide{background:var(--raised);font-size:13px!important}
 #result #nextPersonal{width:100%;padding:7px 12px;min-height:45px;border-radius:12px;font-size:15px;line-height:1.55}
@@ -285,7 +285,7 @@
 #airCaption{font-size:12px;line-height:1.5;color:var(--faint);min-height:19px;text-align:center}
 #castBack{font-size:14px;width:100%;min-height:43px;border-radius:11px;line-height:1.4}
 #castBack:not(.urgent){background:var(--raised);color:var(--fg);border:1px solid var(--stroke-ui)}
-#clubBox .clubHint a{color:var(--textorange)}
+:is(#clubBox,#cupsPage) .clubHint a{color:var(--textorange)}
 .scoreName{display:flex;flex-direction:column;line-height:1.3}
 .scoreName small{color:var(--muted);font-size:11px}
 #styleOptions button:not(.masterOption) bdi.ratingChoice,#styleOptions button bdi.ratingChoice{display:inline-flex;color:var(--mintAir);font-weight:750;font-family:inherit;font-size:13px;opacity:1}
@@ -321,7 +321,7 @@
 #pickStyle .eloBadge,#pairPick .eloBadge,.player .rankElo{font-size:11px;padding:1px 6px}
 #pickStyle .eloBadge{margin-inline-end:5px}
 #styleOptions .eloBadge{letter-spacing:0}
-:is(#library #archiveList,#clubBox .eventGames) .openGame{
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .openGame{
  display:grid;--thumb:clamp(118px,33vw,165px);padding:12px 14px 10px;
  grid-template-columns:var(--thumb) minmax(0,1fr);
  grid-template-areas:"head head" "board names" "board opening" "meta meta";
@@ -332,39 +332,39 @@
 :is(#archiveList,.eventGames) .openGame .finalBoard{grid-area:board;direction:ltr;align-self:center}
 :is(#archiveList,.eventGames) .openGame .gameTop{grid-area:head;margin:0}
 :is(#archiveList,.eventGames) .gameTop time{font:500 12px/1.4 var(--font);color:var(--faint)}
-:is(#library #archiveList,#clubBox .eventGames) .openGame .summaryGame{grid-area:names;gap:7px;padding:0;justify-content:space-evenly}
-:is(#library #archiveList,#clubBox .eventGames) .playerRow{
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .openGame .summaryGame{grid-area:names;gap:7px;padding:0;justify-content:space-evenly}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .playerRow{
  display:grid;grid-template-columns:11px minmax(0,1fr) auto 19px;align-items:center;
  grid-template-areas:"color name type score" ". rating rating score";gap:2px 6px;min-width:0
 }
-:is(#library #archiveList,#clubBox .eventGames) .playerRow>i{grid-area:color;width:11px;height:11px}
-:is(#library #archiveList,#clubBox .eventGames) .playerRow>bdi{grid-area:name;min-width:0;font-size:15px;font-weight:760;line-height:1.52;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-:is(#library #archiveList,#clubBox .eventGames) .playerRow .points{grid-area:score;text-align:center;font-size:16px;line-height:1.4;margin:0;justify-self:center}
-:is(#library #archiveList,#clubBox .eventGames) .playerRow .engineChip{grid-area:type;background:none;padding:0;color:var(--faint);margin:0;display:inline-flex}
-:is(#library #archiveList,#clubBox .eventGames) .engineChip svg{width:15px;height:15px}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .playerRow>i{grid-area:color;width:11px;height:11px}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .playerRow>bdi{grid-area:name;min-width:0;font-size:15px;font-weight:760;line-height:1.52;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .playerRow .points{grid-area:score;text-align:center;font-size:16px;line-height:1.4;margin:0;justify-self:center}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .playerRow .engineChip{grid-area:type;background:none;padding:0;color:var(--faint);margin:0;display:inline-flex}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .engineChip svg{width:15px;height:15px}
 .lineRating{grid-area:rating;display:flex;align-items:center;gap:6px}
-:is(#library #archiveList,#clubBox .eventGames) .lineRating bdi{font:700 11px/1.5 var(--font);overflow:visible;margin:0;direction:ltr;text-align:center}
-:is(#library #archiveList,#clubBox .eventGames) .lineRating .eloBadge{color:var(--score);padding:1px 7px}
-:is(#library #archiveList,#clubBox .eventGames) .lineRating .gain{color:var(--faint);padding:0;background:none}
-:is(#library #archiveList,#clubBox .eventGames) .lineRating .up{color:#52ce9e}
-:is(#library #archiveList,#clubBox .eventGames) .lineRating .down{color:#ff8992}
-:root[data-bright] :is(#library #archiveList,#clubBox .eventGames) .lineRating .up{color:#007751}
-:root[data-bright] :is(#library #archiveList,#clubBox .eventGames) .lineRating .down{color:#b52b46}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .lineRating bdi{font:700 11px/1.5 var(--font);overflow:visible;margin:0;direction:ltr;text-align:center}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .lineRating .eloBadge{color:var(--score);padding:1px 7px}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .lineRating .gain{color:var(--faint);padding:0;background:none}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .lineRating .up{color:#52ce9e}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .lineRating .down{color:#ff8992}
+:root[data-bright] :is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .lineRating .up{color:#007751}
+:root[data-bright] :is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .lineRating .down{color:#b52b46}
 .openingInfo{grid-area:opening;display:grid;align-content:center;gap:2px;min-width:0;border-top:1px solid color-mix(in srgb,var(--faint) 17%,transparent);padding-top:6px}
-:is(#library #archiveList,#clubBox .eventGames) .openingInfo .openingLine{gap:5px;min-width:0;margin:0}
-:is(#library #archiveList,#clubBox .eventGames) .openingInfo .gameOpening{font:700 13px/1.55 var(--font);min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:right;display:block}
-:is(#library #archiveList,#clubBox .eventGames) .openingInfo .fullLine{font:400 11px/1.4 Arial,Yekan,sans-serif;direction:ltr;color:var(--faint);text-align:right;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .openingInfo .openingLine{gap:5px;min-width:0;margin:0}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .openingInfo .gameOpening{font:700 13px/1.55 var(--font);min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;text-align:right;display:block}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .openingInfo .fullLine{font:400 11px/1.4 Arial,Yekan,sans-serif;direction:ltr;color:var(--faint);text-align:right;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cardMeta{grid-area:meta;display:flex;align-items:center;justify-content:space-between;gap:6px 8px;flex-wrap:wrap}
-:is(#library #archiveList,#clubBox .eventGames) .cardMeta .gameFlags{flex-wrap:wrap;gap:5px;margin:0;min-width:0}
-:is(#library #archiveList,#clubBox .eventGames) .cardMeta .gameFacts{margin:0;margin-inline-start:auto;white-space:nowrap;font:500 12px/1.6 var(--font)}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .cardMeta .gameFlags{flex-wrap:wrap;gap:5px;margin:0;min-width:0}
+:is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .cardMeta .gameFacts{margin:0;margin-inline-start:auto;white-space:nowrap;font:500 12px/1.6 var(--font)}
 @media(max-width:440px){
- :is(#library #archiveList,#clubBox .eventGames) .openGame{padding:10px;gap:9px 12px;--thumb:clamp(106px,34vw,144px)}
- :is(#library #archiveList,#clubBox .eventGames) .playerRow>bdi{font-size:14px}
- :is(#library #archiveList,#clubBox .eventGames) .cardMeta .gameFacts{font-size:11px}
+ :is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .openGame{padding:10px;gap:9px 12px;--thumb:clamp(106px,34vw,144px)}
+ :is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .playerRow>bdi{font-size:14px}
+ :is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .cardMeta .gameFacts{font-size:11px}
 }
 @media(max-width:360px){
- :is(#library #archiveList,#clubBox .eventGames) .openGame{padding:8px;gap:7px 9px;--thumb:31vw}
- :is(#library #archiveList,#clubBox .eventGames) .playerRow{column-gap:4px;grid-template-columns:10px minmax(0,1fr) auto 14px}
+ :is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .openGame{padding:8px;gap:7px 9px;--thumb:31vw}
+ :is(#library #archiveList,:is(#clubBox,#cupsPage) .eventGames) .playerRow{column-gap:4px;grid-template-columns:10px minmax(0,1fr) auto 14px}
  #pickStyle .eloBadge,#pairPick .eloBadge{font-size:10px;padding-inline:5px}
 }
 
@@ -412,21 +412,21 @@ body header .topbar nav #quickToggle{background:color-mix(in srgb,var(--raised) 
  #quickMenu[open]{animation:quickEnter .17s cubic-bezier(.2,.8,.3,1) both}
  @keyframes quickEnter{from{opacity:0;transform:scale(.96) translateY(-5px)}to{opacity:1;transform:none}}
 }
-#clubBox .cupManage{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:11px 0}
-#clubBox .cupManage button,#clubBox .listContinue{display:flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:7px 13px;background:var(--raised);color:var(--fg);font:700 14px/1.5 var(--font);border-radius:12px}
-#clubBox .cupManage button .icon,#clubBox .listContinue .icon{width:18px;height:18px}
-#clubBox #pauseCup{flex:1}
-#clubBox #pauseCup .icon{color:var(--textorange)}
-#clubBox .pausedNote,#clubBox .cupNotice{font:500 13px/1.85 var(--font);padding:8px 12px;margin:0 0 10px;border-radius:10px;background:var(--raised);color:var(--faint)}
-#clubBox #pauseCup:has(+ #deleteCup):where(:focus-visible){outline:2px solid var(--textorange)}
-#clubBox .pill.held{color:var(--textorange);background:var(--chosen)}
-#clubBox .listContinue{margin:-2px 0 16px;width:100%}
-#clubBox .cupManage:has(+.pausedNote) #pauseCup,#clubBox .listContinue{background:var(--orange);color:#26140a}
-#clubBox .cupManage:has(+.pausedNote) #pauseCup .icon{color:currentColor}
-#removeEvent,#clubBox #deleteCup{--risk:#ff9094}
-:root[data-bright] :is(#removeEvent,#clubBox #deleteCup){--risk:#b92545}
-#clubBox #deleteCup{color:var(--risk);background:color-mix(in srgb,var(--risk) 10%,transparent)}
-#clubBox .fixture:disabled{opacity:.67}
+:is(#clubBox,#cupsPage) .cupManage{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:11px 0}
+:is(#clubBox,#cupsPage) .cupManage button,:is(#clubBox,#cupsPage) .listContinue{display:flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:7px 13px;background:var(--raised);color:var(--fg);font:700 14px/1.5 var(--font);border-radius:12px}
+:is(#clubBox,#cupsPage) .cupManage button .icon,:is(#clubBox,#cupsPage) .listContinue .icon{width:18px;height:18px}
+:is(#clubBox,#cupsPage) #pauseCup{flex:1}
+:is(#clubBox,#cupsPage) #pauseCup .icon{color:var(--textorange)}
+:is(#clubBox,#cupsPage) .pausedNote,:is(#clubBox,#cupsPage) .cupNotice{font:500 13px/1.85 var(--font);padding:8px 12px;margin:0 0 10px;border-radius:10px;background:var(--raised);color:var(--faint)}
+:is(#clubBox,#cupsPage) #pauseCup:has(+ #deleteCup):where(:focus-visible){outline:2px solid var(--textorange)}
+:is(#clubBox,#cupsPage) .pill.held{color:var(--textorange);background:var(--chosen)}
+:is(#clubBox,#cupsPage) .listContinue{margin:-2px 0 16px;width:100%}
+:is(#clubBox,#cupsPage) .cupManage:has(+.pausedNote) #pauseCup,:is(#clubBox,#cupsPage) .listContinue{background:var(--orange);color:#26140a}
+:is(#clubBox,#cupsPage) .cupManage:has(+.pausedNote) #pauseCup .icon{color:currentColor}
+#removeEvent,:is(#clubBox,#cupsPage) #deleteCup{--risk:#ff9094}
+:root[data-bright] :is(#removeEvent,:is(#clubBox,#cupsPage) #deleteCup){--risk:#b92545}
+:is(#clubBox,#cupsPage) #deleteCup{color:var(--risk);background:color-mix(in srgb,var(--risk) 10%,transparent)}
+:is(#clubBox,#cupsPage) .fixture:disabled{opacity:.67}
 #removeEvent{box-sizing:border-box;width:min(392px,calc(100vw - 28px));padding:21px;margin:auto;inset:0;position:fixed;max-height:calc(100dvh - 24px);border-radius:23px;text-align:right}
 #removeEvent::backdrop{background:#040c1b99;backdrop-filter:blur(3px)}
 .eraseHead,.eraseGames{display:flex;align-items:center;gap:12px}
@@ -451,15 +451,15 @@ body header .topbar nav #quickToggle{background:color-mix(in srgb,var(--raised) 
 @media(prefers-reduced-motion:no-preference){#eraseTrack:not(.moving) #eraseHandle,#eraseTrack:not(.moving) .trackColor{transition:transform .22s ease-out}}
 
 
-#clubBox .pastCup{grid-template-columns:minmax(0,1fr);justify-content:stretch}
-#clubBox .pastCup small{text-align:start}
-#clubBox .pastCup>div{gap:7px;line-height:1.7}
-#clubBox .pastCup>div:last-child span:last-child{flex-shrink:1;min-width:0;text-align:end;overflow-wrap:anywhere}
-#clubBox .pastCup:has(+.listContinue){border-radius:15px 15px 0 0;margin-bottom:0;border-bottom:0}
-#clubBox .pastCup+.listContinue{border-radius:0 0 15px 15px;min-height:46px;margin-top:0}
-#clubBox .cupStatus{overflow-wrap:anywhere}
-#clubBox .cupStatus>.icon{flex:none}
-@media(max-width:355px){#clubBox .cupManage button{font-size:13px;padding-inline:9px}}
+:is(#clubBox,#cupsPage) .pastCup{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+:is(#clubBox,#cupsPage) .pastCup small{text-align:start}
+:is(#clubBox,#cupsPage) .pastCup>div{gap:7px;line-height:1.7}
+:is(#clubBox,#cupsPage) .pastCup>div:last-child span:last-child{flex-shrink:1;min-width:0;text-align:end;overflow-wrap:anywhere}
+:is(#clubBox,#cupsPage) .pastCup:has(+.listContinue){border-radius:15px 15px 0 0;margin-bottom:0;border-bottom:0}
+:is(#clubBox,#cupsPage) .pastCup+.listContinue{border-radius:0 0 15px 15px;min-height:46px;margin-top:0}
+:is(#clubBox,#cupsPage) .cupStatus{overflow-wrap:anywhere}
+:is(#clubBox,#cupsPage) .cupStatus>.icon{flex:none}
+@media(max-width:355px){:is(#clubBox,#cupsPage) .cupManage button{font-size:13px;padding-inline:9px}}
 
 /* developed by peymaan abedinpour peymaanabedinpour.ir */
 #styleOptions .masterOption .portraitInfo{display:block;min-width:0}
