@@ -367,3 +367,163 @@
  :is(#library #archiveList,#clubBox .eventGames) .playerRow{column-gap:4px;grid-template-columns:10px minmax(0,1fr) auto 14px}
  #pickStyle .eloBadge,#pairPick .eloBadge{font-size:10px;padding-inline:5px}
 }
+
+/* developed by peymaan abedinpour peymaanabedinpour.ir */
+body .topbar{justify-content:space-between;gap:6px;padding-inline:clamp(10px,2.9vw,26px);direction:rtl}
+.brandCluster{display:flex;align-items:center;min-width:0;gap:8px}
+body .topbar #brandHome{background:none;color:var(--fg);display:inline-flex;align-items:center;gap:8px;padding:0;min-height:42px;min-width:0;cursor:pointer;flex:none}
+body .topbar #brandHome img{display:block;width:31px;height:31px;border-radius:9px}
+body .topbar #brandHome .typeLogo{display:block;width:clamp(72px,19vw,94px);height:auto}
+.brandCluster #signal{background:none;position:relative;flex:none;width:39px;min-width:0;gap:2px}
+.brandCluster #signal:before{content:"";position:absolute;right:0;top:13px;height:18px;width:1px;background:var(--stroke-ui)}
+.brandCluster #signal i{width:2.75px}
+body header .topbar nav{max-width:none;flex:0 0 auto;align-items:center;gap:4px;justify-content:flex-start;direction:ltr}
+body header .topbar nav :is(#headerHistory,#myAccount,#quickToggle){padding:0;display:grid;place-items:center;flex:none;min-width:0;width:42px;height:42px;border-radius:13px;color:var(--faint);background:none}
+body header .topbar nav .icon{width:22px;height:22px;stroke-width:1.8}
+body header .topbar nav #myAccount .pAvatar{height:31px;width:31px}
+body header .topbar nav :is(#quickToggle,#headerHistory)[aria-expanded=true]{background:var(--chosen);color:var(--textorange)}
+body header .topbar nav #quickToggle{background:color-mix(in srgb,var(--raised) 72%,transparent);color:var(--fg);height:38px;width:40px}
+@media(hover:hover){body header .topbar nav :is(#quickToggle,#myAccount,#headerHistory):hover,#quickMenu button:hover{background:var(--raised);color:var(--textorange)}}
+@media(max-width:355px){.brandCluster{gap:6px}body header .topbar nav{gap:0}body .topbar #brandHome img{width:27px;height:27px}body .topbar #brandHome .typeLogo{width:67px}body header .topbar nav :is(#quickToggle,#headerHistory,#myAccount){width:39px}}
+@media(max-height:520px) and (orientation:landscape){
+ body:not(.showShelf) header .topbar{padding-inline:6px}
+ body:not(.showShelf) header .topbar .brandCluster{gap:3px}
+ body:not(.showShelf) header .topbar #brandHome{gap:5px}
+ body:not(.showShelf) header .topbar #brandHome img{width:25px;height:25px;border-radius:6px}
+ body:not(.showShelf) header .topbar #brandHome .typeLogo{width:60px}
+ body:not(.showShelf) header .topbar nav{gap:0}
+}
+#quickMenu,#removeEvent{border:1px solid var(--stroke-ui);color:var(--fg);background:var(--surface);box-shadow:0 18px 65px #03091455;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh - 20px)}
+#quickMenu{position:fixed;inset:auto;margin:0;padding:8px;border-radius:20px;width:min(273px,calc(100vw - 16px));transform-origin:top left}
+#quickMenu::backdrop{background:rgba(3,10,22,.28);backdrop-filter:none}
+#quickMenu .quickGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:6px}
+#quickMenu button:not([hidden]){display:flex;align-items:center;justify-content:flex-start;direction:rtl;gap:11px;width:100%;min-height:46px;height:auto;font:700 14px/1.6 var(--font);padding:8px 12px;color:var(--fg);border-radius:12px}
+#quickMenu button .icon{width:20px;height:20px;color:var(--muted)}
+#quickMenu #install:not([hidden]) span{display:inline}
+#quickMenu .quickGrid button{font-size:13px;flex-direction:column;gap:4px;align-items:flex-start;background:var(--raised);position:relative;padding:11px;min-height:71px}
+#quickMenu .quickGrid button:after{content:attr(data-label)}
+#quickMenu .quickGrid button:before{content:"";position:absolute;top:14px;left:12px;background:var(--muted);border-radius:50%;width:7px;height:7px}
+#quickMenu .quickGrid button[aria-pressed=true]{background:var(--chosen);color:var(--textorange)}
+#quickMenu .quickGrid button[aria-pressed=true] .icon{color:currentColor}
+#quickMenu .quickGrid button[aria-pressed=true]:before{background:var(--orange)}
+#quickMenu>button:is(:hover,:active){background:var(--raised)}
+#quickMenu button:focus-visible{outline:2px solid var(--textorange);outline-offset:-2px}
+@media(prefers-reduced-motion:no-preference){
+ #quickMenu[open]{animation:quickEnter .17s cubic-bezier(.2,.8,.3,1) both}
+ @keyframes quickEnter{from{opacity:0;transform:scale(.96) translateY(-5px)}to{opacity:1;transform:none}}
+}
+#clubBox .cupManage{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:11px 0}
+#clubBox .cupManage button,#clubBox .listContinue{display:flex;align-items:center;justify-content:center;gap:7px;min-height:43px;padding:7px 13px;background:var(--raised);color:var(--fg);font:700 14px/1.5 var(--font);border-radius:12px}
+#clubBox .cupManage button .icon,#clubBox .listContinue .icon{width:18px;height:18px}
+#clubBox #pauseCup{flex:1}
+#clubBox #pauseCup .icon{color:var(--textorange)}
+#clubBox .pausedNote,#clubBox .cupNotice{font:500 13px/1.85 var(--font);padding:8px 12px;margin:0 0 10px;border-radius:10px;background:var(--raised);color:var(--faint)}
+#clubBox #pauseCup:has(+ #deleteCup):where(:focus-visible){outline:2px solid var(--textorange)}
+#clubBox .pill.held{color:var(--textorange);background:var(--chosen)}
+#clubBox .listContinue{margin:-2px 0 16px;width:100%}
+#clubBox .cupManage:has(+.pausedNote) #pauseCup,#clubBox .listContinue{background:var(--orange);color:#26140a}
+#clubBox .cupManage:has(+.pausedNote) #pauseCup .icon{color:currentColor}
+#removeEvent,#clubBox #deleteCup{--risk:#ff9094}
+:root[data-bright] :is(#removeEvent,#clubBox #deleteCup){--risk:#b92545}
+#clubBox #deleteCup{color:var(--risk);background:color-mix(in srgb,var(--risk) 10%,transparent)}
+#clubBox .fixture:disabled{opacity:.67}
+#removeEvent{box-sizing:border-box;width:min(392px,calc(100vw - 28px));padding:21px;margin:auto;inset:0;position:fixed;max-height:calc(100dvh - 24px);border-radius:23px;text-align:right}
+#removeEvent::backdrop{background:#040c1b99;backdrop-filter:blur(3px)}
+.eraseHead,.eraseGames{display:flex;align-items:center;gap:12px}
+.eraseHead>div{min-width:0}
+.eraseHead h2{font-size:19px;margin:0}
+.eraseHead bdi{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--faint);font-size:14px}
+.eraseGlyph{width:45px;height:45px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--risk) 13%,transparent);color:var(--risk);border-radius:14px}
+#removeEvent p{font:500 14px/1.85 var(--font);margin:14px 0;color:var(--faint)}
+#removeEvent .eraseGames{background:var(--raised);padding:11px 10px;border-radius:12px;gap:9px;font:700 13px/1.6 var(--font);cursor:pointer}
+#eraseHistory{accent-color:#df3754;width:19px;height:19px;margin:0;flex:none;appearance:auto}
+#removeEvent #eraseEffect{font-size:13px;min-height:3.7em;margin:8px 0 14px}
+#eraseTrack{--amount:0;--slide:0px;position:relative;display:grid;place-items:center;isolation:isolate;height:57px;border-radius:18px;background:color-mix(in srgb,var(--risk) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--risk) 22%,transparent);overflow:hidden;color:var(--risk);user-select:none;-webkit-user-select:none}
+#eraseTrack .trackColor{position:absolute;inset:0;background:#df3754;opacity:.22;transform-origin:right;transform:scaleX(var(--amount));pointer-events:none}
+#eraseLabel{font-size:14px;font-weight:800;padding-right:45px;opacity:calc(1 - var(--amount)*2.8);white-space:nowrap}
+#eraseHandle{position:absolute;right:5px;top:5px;height:47px;width:47px;border-radius:14px;display:grid;place-items:center;cursor:grab;background:#dc3b54;color:white;box-shadow:0 4px 11px #65092035;touch-action:none;transform:translateX(var(--slide));outline-offset:-4px}
+#eraseHandle .icon{stroke-width:2.35;pointer-events:none}
+#eraseTrack.moving #eraseHandle{cursor:grabbing}
+#eraseTrack.reached #eraseLabel{opacity:1;padding:0 0 0 45px}
+#keyHelp{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#eraseTrack:has(#eraseHandle:focus-visible)+#keyHelp{position:static;display:block;clip-path:none;width:auto;height:auto;font-size:12px;margin-top:6px}
+#removeEvent #cancelErase{width:100%;min-height:45px;background:var(--raised);color:var(--fg);border-radius:13px;margin:11px 0 0;font-weight:700}
+@media(prefers-reduced-motion:no-preference){#eraseTrack:not(.moving) #eraseHandle,#eraseTrack:not(.moving) .trackColor{transition:transform .22s ease-out}}
+
+
+#clubBox .pastCup{grid-template-columns:minmax(0,1fr);justify-content:stretch}
+#clubBox .pastCup small{text-align:start}
+#clubBox .pastCup>div{gap:7px;line-height:1.7}
+#clubBox .pastCup>div:last-child span:last-child{flex-shrink:1;min-width:0;text-align:end;overflow-wrap:anywhere}
+#clubBox .pastCup:has(+.listContinue){border-radius:15px 15px 0 0;margin-bottom:0;border-bottom:0}
+#clubBox .pastCup+.listContinue{border-radius:0 0 15px 15px;min-height:46px;margin-top:0}
+#clubBox .cupStatus{overflow-wrap:anywhere}
+#clubBox .cupStatus>.icon{flex:none}
+@media(max-width:355px){#clubBox .cupManage button{font-size:13px;padding-inline:9px}}
+
+/* developed by peymaan abedinpour peymaanabedinpour.ir */
+#styleOptions .masterOption .portraitInfo{display:block;min-width:0}
+#styleOptions .masterOption .masterName{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#styleOptions .masterOption .masterName bdi.ratingChoice.eloBadge{font-size:11px!important;padding:1px 7px;line-height:1.7;white-space:nowrap}
+#styleOptions .masterOption .portraitInfo>bdi,#styleOptions .localFigure{display:inline-block;vertical-align:middle;font-size:11.5px;line-height:1.8;color:var(--faint)}
+#styleOptions .localFigure{margin-inline-start:8px}
+#styleOptions .localFigure:before{content:"";display:inline-block;width:3px;height:3px;margin-inline-end:7px;vertical-align:middle;background:currentColor;border-radius:50%}
+#styleOptions button .portraitInfo>small{display:block;line-height:1.75;margin-top:3px}
+.eloBadge.peak,.player .rankElo{white-space:nowrap}
+@media(max-width:360px){#styleOptions .masterOption .masterName em{display:none}#styleOptions .masterOption .masterName{gap:4px}#styleOptions .masterOption .masterName strong{font-size:14px}}
+
+/* developed by peymaan abedinpour peymaanabedinpour.ir */
+#styleOptions button.masterOption .portraitInfo{display:block;width:auto}
+#styleOptions .playerDetail{display:flex;align-items:baseline;gap:8px;line-height:1.6;flex-wrap:wrap;margin-block:3px}
+#styleOptions .playerDetail .localFigure{margin:0;font-size:11px;white-space:nowrap}
+#styleOptions .playerDetail .localFigure:before{display:none}
+#styleOptions .playerDetail em{color:var(--textorange);font-size:11px;font-style:normal;padding:0;line-height:1.4}
+#styleOptions .playerDetail bdi{color:var(--muted);font-family:Arial,sans-serif;font-size:11px;letter-spacing:0}
+#styleOptions button.masterOption .masterName{gap:6px}
+@media(max-width:390px){#styleOptions .playerDetail em{display:none}}
+
+#result .matchVerdict{display:grid;direction:ltr;grid-template-columns:minmax(0,1fr) 24% minmax(0,1fr);align-items:start;position:relative;padding:17px 0 12px;isolation:isolate;margin:3px 0 0;grid-column:1/-1}
+#result .matchVerdict:before{content:"";position:absolute;height:1px;left:15%;right:15%;top:51px;background:linear-gradient(90deg,var(--stroke-ui) 4%,transparent 42% 58%,var(--stroke-ui) 96%);z-index:-1}
+#result .resultPlayer{min-width:0;display:flex;flex-direction:column;align-items:center;direction:rtl;gap:2px}
+#result .finalPortrait{position:relative;aspect-ratio:1;width:clamp(62px,18vw,78px);height:auto;background:var(--surface);box-shadow:0 0 0 2px var(--stroke-ui);padding:3px;border-radius:50%;margin:0 0 9px}
+#result .portraitCrop{width:100%;height:100%;position:relative;overflow:hidden;border-radius:50%;display:grid;place-items:center;background:var(--raised)}
+#result .portraitCrop :is(.pAvatar,.face){display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+#result .portraitCrop .icon.glyph{width:61%;height:61%;color:var(--textorange);stroke-width:1.65;filter:drop-shadow(0 2px 6px #ff68143d)}
+#result .portraitCrop:has(.glyph){background:radial-gradient(circle at 22% 18%,var(--chosen),var(--raised))}
+#result .resultPlayer.wonMatch .finalPortrait{box-shadow:0 0 0 2.5px #ffbf53,0 5px 24px #f5a53f30}
+#result .resultPlayer.shared .finalPortrait{box-shadow:0 0 0 2px var(--accent),0 4px 21px #4fc6bb21}
+#result .playerStone,#result .prizeSeal{position:absolute;display:grid;place-items:center;border-radius:50%;font-style:normal}
+#result .prizeSeal{background:#ffc866;color:#473015;right:-7%;top:-5%;width:39%;height:39%;border:2.5px solid var(--surface);line-height:1;box-sizing:border-box}
+#result .prizeSeal svg{width:83%;height:83%}
+#result .shared .prizeSeal{font:800 16px/1 Arial;background:#8ce2d9;color:#0e3742}
+#result .playerStone{bottom:0;left:0;width:24%;height:24%;border:2px solid var(--surface);box-shadow:0 0 0 1px #8ca4c052;background:#fff}
+#result .playerStone.b{background:#111722;box-shadow:inset 0 0 0 1px #91a1ba}
+#result .finalName{font-size:clamp(13px,3.65vw,16px);line-height:1.55;font-weight:800;color:var(--fg);max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#result .finalElo{display:flex;align-items:center;justify-content:center;min-height:21px;gap:6px;line-height:1.3;font-size:13px;color:var(--muted);font-weight:660}
+#result .finalElo .gain{font-size:12px}
+#result .matchVerdict .scoreStack{display:flex;flex-direction:column;align-items:center;min-width:0;align-self:start;position:relative;top:4px}
+#result .scoreStack .finishArt{margin:0;flex:none;height:clamp(50px,15vw,64px);width:150%;z-index:-1}
+#result .scoreStack #score{text-align:center;font:800 clamp(24px,7.2vw,30px)/1.15 Arial,sans-serif;white-space:nowrap;letter-spacing:-1px;margin:9px 0 0}
+#result .scoreStack #score.drawScore{font-size:clamp(20px,6vw,26px);letter-spacing:.5px}
+#result .center #reason{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 11px;font-size:14px;font-weight:650}
+#result .center #reason:before,#result .center #reason:after{content:"";background:var(--line);max-width:55px;flex:1;height:1px}
+#result .center>:is(#nextPersonal,#returnCup){grid-column:1/-1}
+#result #eloResult[hidden]{display:none}
+@media(max-height:600px){
+ #result .center .matchVerdict{padding-block:7px 3px}
+ #result .matchVerdict:before{top:32px}
+ #result .resultPlayer .finalPortrait{width:48px;margin-bottom:4px}
+ #result .finalName,#result .finalElo{font-size:12px;line-height:1.2}
+ #result .scoreStack .finishArt{height:37px}
+ #result .scoreStack #score{font-size:22px;margin-top:5px}
+ #result .center #reason{margin:1px auto 4px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #result[open] .resultPlayer{animation:playerRise .42s cubic-bezier(.2,.78,.24,1) both}
+ #result[open] #final-b{animation-delay:.055s}
+ #result[open] .prizeSeal{animation:sealIn .48s .25s cubic-bezier(.16,.83,.26,1.38) both}
+ #result[open] .finalElo{animation:playerRise .34s .22s ease-out both}
+ @keyframes playerRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+ @keyframes sealIn{from{transform:scale(.2) rotate(-30deg);opacity:0}to{transform:none;opacity:1}}
+}
+

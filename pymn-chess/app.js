@@ -29,6 +29,30 @@ const isSeat=k=>isModel(k)||Object.hasOwn(styles,k);
 const photo=id=>'<i class="face face'+grandmasters.indexOf(id)+'" aria-hidden="true"></i>';
 const seatName=k=>isGM(k)?profiles[k][0]:k==='PYMN'?'PYMN':styles[k][0];
 const seatIcon=k=>isGM(k)?photo(k):k==='PYMN'?'<img class="face" src="assets/rook.png" alt="">':styleGlyph(k);
+// A historical peak is immutable. Local game results belong to a separate rating pool.
+const peakMap=Object.fromEntries(Object.values(globalThis.PymnBundled.profiles).map(x=>[x.code,x.peak_fide]));
+const digitsFA=n=>Number(n).toLocaleString('fa-IR',{useGrouping:false});
+const peakText=(k,long=false)=>peakMap[k]?(long?'اوج فیده ':'اوج ')+digitsFA(peakMap[k]):'بدون ریت رسمی';
+const peakTip=k=>peakMap[k]?'بالاترین ریتینگ کلاسیک ثبت‌شدهٔ بازیکن · ریتینگ محلی شبیه‌ساز '+digitsFA(Club.rating(k)):'آلخین پیش از آغاز ریتینگ رسمی فیده درگذشت';
+function moveTrace(d){
+ return {book:d.source==='book',source:d.source||'search',depth:d.depth||0,seldepth:d.seldepth||0,nodes:d.nodes||0,
+  elapsed_ms:Math.round(1000*(d.spent??d.trace?.elapsed_ms??0))/1000,allocated_ms:d.trace?.allocated_ms??null,exit:d.trace?.exit||'search',
+  seed:d.trace?.seed,pv1:d.trace?.pv1,loss:d.trace?.loss}
+}
+function traceTags(g,log,seats){
+ const which=log.flatMap((m,i)=>m.trace?.book?[i+1]:[]);
+ if(log.some(m=>m.trace)){
+  g.setHeader('PymnBookPlies',String(which.length));g.setHeader('PymnBookIndices',which.join(',')||'0')
+ }
+ g.setHeader('PymnRatingPool','Local');g.setHeader('PymnWeb','8.3');
+ if(isGM(seats.w)||isGM(seats.b))g.setHeader('PymnProfiles','8.0.0');
+ for(const c of ['w','b'])if(peakMap[seats[c]])g.setHeader(c==='w'?'WhitePeakFide':'BlackPeakFide',String(peakMap[seats[c]]))
+}
+function traceComment(t){
+ if(!t)return '';
+ const src=t.book?'book':'search',n=x=>Math.max(0,Math.floor(+x||0));
+ return ' [%pymn '+src+' d'+n(t.depth)+' sd'+n(t.seldepth)+' n'+n(t.nodes)+' ms'+n(t.elapsed_ms)+' budget'+n(t.allocated_ms)+']'
+}
 function parsePair(tags){
  const sides=(tags.PymnCharacter||'').split(/\s+vs\s+/i);
  return sides.length===2&&sides.every(isSeat)?{w:sides[0],b:sides[1]}:null
@@ -40,7 +64,7 @@ const seat=c=>watching()?(mode==='setup'?pref[c]:pair[c]):human===c?'':mode==='s
 const dualLabel=k=>isGM(k)?profiles[k][0]:k==='PYMN'?'PYMN':'PYMN · '+styles[k][0];
 function engineName(c){
  const key=seat(c);
- return !key?(Club.profileName()==='شما'?'Player':Club.profileName()):isGM(key)?'PYMN 7.1 - '+profiles[key][2]:key==='PYMN'?'PYMN 7.1':'pymn 6.4'+(pair?' - '+key:'')
+ return !key?(Club.profileName()==='شما'?'Player':Club.profileName()):isGM(key)?'PYMN 7.1 - '+profiles[key][2]:key==='PYMN'?'PYMN 7.1':'pymn 6.5'+(pair?' - '+key:'')
 }
 function updateDuel(){
  $('setup').classList.toggle('watching',pref.duel);
@@ -74,7 +98,20 @@ function inSheet(id,btn){
  const blocked=chooser!=='style'&&pref[other(chooser)]===id;
  const selected=pref[chooser]===id;
  const name=btn.querySelector('strong');
- if(name){const tag=document.createElement('bdi');tag.className='ratingChoice eloBadge';tag.textContent=Club.rating(id).toLocaleString('fa-IR',{useGrouping:false});tag.title='ریتینگ محلی · آغاز از '+Club.seed(id);tag.setAttribute('aria-label','ریتینگ '+tag.textContent);name.after(tag)}
+ if(name){
+   const tag=document.createElement('bdi');tag.className='ratingChoice eloBadge';
+   tag.textContent=isGM(id)?peakText(id,true):digitsFA(Club.rating(id));
+   tag.title=isGM(id)?peakTip(id):'ریتینگ محلی · آغاز از '+digitsFA(Club.seed(id));
+   tag.setAttribute('aria-label',tag.textContent);name.after(tag);
+   if(isGM(id)){
+     const row=btn.querySelector('.portraitInfo>bdi');
+     const meta=document.createElement('span');meta.className='playerDetail';
+     const kind=btn.querySelector('.masterName em');
+     row.after(meta);meta.append(row);if(kind)meta.append(kind);
+     const local=document.createElement('span');local.className='localFigure';local.dir='rtl';
+     local.textContent='محلی '+digitsFA(Club.rating(id));meta.append(local)
+   }
+ }
  btn.setAttribute('aria-pressed',String(selected));btn.dataset.style=id;btn.disabled=blocked;
  if(blocked){
    btn.classList.add('already');btn.title='بازیکن '+colorFa(other(chooser));
@@ -165,7 +202,7 @@ function scheduleTurn(){
 function acceptReply(d){
  if(paused&&pair){queuedMove=d;refreshStatus();return}
  if(pair)sourceInfo={source:d.source||'style',n:Number(d.support)||0,ply:moves.length+1};
- playMove(d.uci,true)
+ playMove(d.uci,true,false,moveTrace(d))
 }
 function pauseMatch(next){
  if(!pair||mode!=='play'||paused===next)return;
@@ -201,7 +238,7 @@ function watchStatus(){
  $('onAir').title=active?'در حال پخش':'رفتن به حرکت زنده';
  $('onAir').textContent=paused?'مکث':active?'زنده':'مرور';
  $('originMove').textContent=!sourceInfo||!view?'مسابقهٔ شبیه‌سازی‌شده':sourceInfo.ply!==view?'حرکت '+view.toLocaleString('fa-IR'):
-  moves[view-1].san+'  ·  '+({h2h:'سابقهٔ رویارویی',archive:'آرشیو استاد',search:'جست‌وجوی تازه',style:'موتور PYMN'}[sourceInfo.source]||'موتور PYMN')+(sourceInfo.n?'  ·  '+sourceInfo.n.toLocaleString('fa-IR')+' نمونه':'')
+  moves[view-1].san+'  ·  '+({book:'کتاب شخصیت',h2h:'سابقهٔ رویارویی',archive:'آرشیو استاد',search:'جست‌وجوی تازه',style:'موتور PYMN'}[sourceInfo.source]||'موتور PYMN')+(sourceInfo.n?'  ·  '+sourceInfo.n.toLocaleString('fa-IR')+' نمونه':'')
 }
 $('onAir').onclick=()=>{if(pair&&mode==='play')goto(moves.length,true)};
 document.addEventListener('visibilitychange',()=>{
@@ -298,7 +335,7 @@ function snapshot(){
  if(!PymnLibrary.ready)return;
  if(mode==='setup'){writeLocal('game',null);return}
  if(reviewInfo){writeLocal('game',{mode:'review',gameId,side:human,score:outcome,why,gameStyle,gameMinutes,left:remaining,date:gameDate,reviewInfo,reverse,view});return}
- writeLocal('game',{pair,paused,sourceInfo,rootFen,allowUndo,lockedPly,moves:moves.map(m=>m.uci),times:moves.map(m=>m.before),clocks:moves.map(m=>m.afterClock??null),left:{w:timeLeft('w'),b:timeLeft('b')},human,mode,outcome,why,when:Date.now(),date:gameDate,gameId,reverse,gameStyle,minutes:gameMinutes})
+ writeLocal('game',{pair,paused,sourceInfo,rootFen,allowUndo,lockedPly,moves:moves.map(m=>m.uci),times:moves.map(m=>m.before),clocks:moves.map(m=>m.afterClock??null),traces:moves.map(m=>m.trace??null),left:{w:timeLeft('w'),b:timeLeft('b')},human,mode,outcome,why,when:Date.now(),date:gameDate,gameId,reverse,gameStyle,minutes:gameMinutes})
 }
 // developed by peymaan abedinpour peymaanabedinpour.ir
 // Keep the game independent of Web Audio promises, which may never settle after an interruption.
@@ -498,7 +535,7 @@ function mkWorker(use=pref.mode){
    if(d.type==='ready'){
     clearTimeout(boot);readied=true;PymnLoader.finish();enableOffline();
     $('engineState').classList.add('ready');$('start').disabled=false;
-    $('engineStatus').textContent=(lineup().includes(true)?'PYMN 7.1':'pymn 6.4')+'  ·  '+(use==='js'?'JavaScript':'WebAssembly');
+    $('engineStatus').textContent=(lineup().includes(true)?'PYMN 7.1':'pymn 6.5')+'  ·  '+(use==='js'?'JavaScript':'WebAssembly');
     if(mode==='play'&&!turnStart&&!paused)turnStart=now();
     refreshStatus();think();return
    }
@@ -510,7 +547,7 @@ function mkWorker(use=pref.mode){
     if(!legalResult(d.uci)){onFail();return}
     retries=0;
     // In a live simulation only charge worker search time, not a blocked UI or a hidden tab.
-    if(pair&&!paused&&turnStart&&Number.isFinite(d.spent))turnStart=now()-Math.max(1,d.spent);
+    if(pair&&!paused&&turnStart&&Number.isFinite(d.spent))turnStart=now()-Math.max(0,d.spent);
     acceptReply(d)
    }
  });
@@ -826,7 +863,7 @@ function finish(winner,description,finalStep){
  clearChoice();dismiss();cleanDrag();pending=null;view=moves.length;draw(finalStep);snapshot();storeGame();sound('end');
  $('result').dataset.outcome=winner?(pair||winner===human?'win':'loss'):'draw';
  $('resultTitle').textContent=winner?pair?playerName(winner)+' برد':(winner===human?'شما بردید':'شما باختید'):'بازی مساوی شد';
- $('score').textContent=outcome;$('reason').textContent=why;
+ $('score').textContent=winner?outcome.replace('-','–'):'½–½';$('score').classList.toggle('drawScore',!winner);$('reason').textContent=why;
  all('dialog[open]').forEach(x=>x.close());KingScene.result(true);
  Club.afterFinish();
  if(was)mkWorker()
@@ -836,11 +873,11 @@ function terminal(step){
  const draw=game.isStalemate()?'پات':game.isThreefoldRepetition()?'تکرار سه‌باره':game.isInsufficientMaterial()?'کمبود مهره':game.isDrawByFiftyMoves()?'قانون پنجاه حرکت':'';
  if(draw){finish(null,'تساوی · '+draw,step);return true}return false
 }
-function playMove(uci,cpu=false,byDrag=false){
+function playMove(uci,cpu=false,byDrag=false,trace=null){
  if(mode!=='play'||(pair&&!cpu)||!legalResult(uci))return;
  const c=game.turn(),before={...remaining},latest=atEnd();remaining[c]=timeLeft(c);
  if(remaining[c]<=0)return timeout();
- const m=game.move(uci);moves.push({...m,uci,before,afterClock:remaining[c]});if(latest)view=moves.length;
+ const m=game.move(uci);moves.push({...m,uci,before,trace,afterClock:remaining[c]});if(latest)view=moves.length;
  turnStart=pair?0:now();clearChoice();dismiss();arrows=[];
  if(cpu&&drag&&!drag.mark){
    if(game.get(drag.sq)?.color!==human)cleanDrag();
@@ -1175,7 +1212,7 @@ function makePgn(){
  const g=new Chess(rootFen);
  const first=g.moveNumber(),blackFirst=g.turn()==='b';
  g.header('Event','pymn Offline','Site','Local','Date',gameDate||'????.??.??','Round','1','White',engineName('w'),'Black',engineName('b'),'TimeControl',String(gameMinutes*60),'Result',outcome,'PymnCharacter',pair?pair.w+' vs '+pair.b:gameStyle,'PymnTakeback',allowUndo?'on':'off','PlyCount',String(moves.length),'Termination',outcome==='*'?'unterminated':why.includes('زمان')?'time forfeit':'normal');
- Club.addTags(g);if(!pair)g.setHeader('PymnStyle',gameStyle);
+ Club.addTags(g);traceTags(g,moves,{w:seat('w'),b:seat('b')});if(!pair)g.setHeader('PymnStyle',gameStyle);
  g.setHeader('WhiteType',human==='w'?'human':'program');g.setHeader('BlackType',human==='b'?'human':'program');
  if(why.includes('تسلیم'))g.setHeader('PymnEnding','resignation');
  let n=g.pgn().split(/\r?\n/).filter(t=>t.startsWith('[')).join('\n')+'\n\n';
@@ -1184,7 +1221,7 @@ function makePgn(){
    if(i>0&&i%6===0)n+='\n';
    const nr=first+Math.floor((i+(blackFirst?1:0))/2);
    n+=(m.color==='w'?nr+'. ':i===0?nr+'... ':'')+m.san+' ';
-   if(m.afterClock!==null)n+='{[%clk 0:'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')+']} '
+   if(m.afterClock!==null)n+='{[%clk 0:'+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')+'.'+String(ms%1000).padStart(3,'0')+']'+traceComment(m.trace)+'} '
  });
  return n+outcome+'\n'
 }
@@ -1420,7 +1457,7 @@ function restore(){
  }
  try{
    allowUndo=state.allowUndo===true;rootFen=state.rootFen||init.fen();lockedPly=state.lockedPly||0;game=new Chess(rootFen);moves=[];
-   for(let i=0;i<state.moves.length;i++){const uci=state.moves[i];const m=game.move(uci);moves.push({...m,uci,before:state.times[i],afterClock:state.clocks?state.clocks[i]:(state.times[i+1]||state.left)[m.color]})}
+   for(let i=0;i<state.moves.length;i++){const uci=state.moves[i];const m=game.move(uci);moves.push({...m,uci,before:state.times[i],trace:state.traces?.[i],afterClock:state.clocks?state.clocks[i]:(state.times[i+1]||state.left)[m.color]})}
    pair=usePair(state.pair)?state.pair:null;sourceInfo=state.sourceInfo||null;
    paused=!!pair&&state.mode==='play'&&state.paused===true;if(pair)allowUndo=false;
    human=pair?'-':state.human;view=moves.length;outcome=state.outcome;why=state.why;mode=state.mode;
@@ -1432,6 +1469,48 @@ function restore(){
    controls();draw();return true
  }catch{stopDuel();return false}
 }
+// developed by peymaan abedinpour peymaanabedinpour.ir
+// One menu for less frequent controls. Buttons retain their existing actions.
+(()=>{
+ const panel=$('quickMenu'),trigger=$('quickToggle');
+ function place(){
+   if(!panel.open)return;
+   const r=trigger.getBoundingClientRect(),gap=8;
+   panel.style.left=Math.max(gap,Math.min(r.left,innerWidth-panel.offsetWidth-gap))+'px';
+   panel.style.top=Math.max(gap,Math.min(r.bottom+gap,innerHeight-panel.offsetHeight-gap))+'px'
+ }
+ trigger.onclick=()=>{
+   if(panel.open){panel.close();return}
+   show('quickMenu');trigger.setAttribute('aria-expanded','true');place()
+ };
+ panel.addEventListener('close',()=>trigger.setAttribute('aria-expanded','false'));
+ panel.addEventListener('click',e=>{
+   const btn=e.target.closest('button');
+   if(btn&&!['audio','theme'].includes(btn.id))panel.close()
+ },true);
+ window.addEventListener('resize',place);
+ $('quickEvents').onclick=()=>Club.tournaments();
+ $('brandHome').onclick=()=>{
+   if(!PymnLibrary.ready)return;
+   const playing=mode==='play',inEvent=playing&&!!Club.eventFor(gameId);
+   if(playing){
+     if(!saveEntry()){toast('ذخیره انجام نشد. بازی همچنان باز است.');return}
+     if(!inEvent){
+       snapshot();
+       const g=PymnLibrary.find(gameId);
+       if(!g||!PymnLibrary.archive({...g,resume:{...PymnLibrary.initial.game}}))return
+     }
+   }
+   GamesPage.leave('home');
+   if(Studio.shown())Studio.exit();
+   if(mode!=='setup')reset();
+   if(location.hash==='#games')history.replaceState(null,'',location.href.split('#')[0]);
+   window.scrollTo(0,0);
+   if(playing)toast(inEvent?'بازی در تورنومنت ذخیره شد.':'برای ادامه به «بازی‌های من» برو.')
+ };
+})();
+
+
 async function boot(){
  Studio.init();
  const initial=await PymnLibrary.open();

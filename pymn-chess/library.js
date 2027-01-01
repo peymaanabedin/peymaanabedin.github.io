@@ -302,7 +302,7 @@ const GamesPage=(()=>{
   review.querySelector('span').textContent=has?(g.report.complete?'نمایش آنالیز':'ادامهٔ آنالیز'):'آنالیز';
   if(has&&!g.report.complete)review.title=num(g.report.count)+' از '+num(g.report.total)+' حرکت';
   const go=card.querySelector('.readGame');go.onclick=()=>loadEntry(g);
-  if(g.resume&&g.eventId){go.innerHTML=icon('play')+'ادامه';go.onclick=()=>Club.continueMatch(g)}
+  if(g.resume){go.innerHTML=icon('play')+(Club.eventFor(g.id)?.suspended?'تورنومنت':'ادامه');go.onclick=()=>Club.continueMatch(g)}
   a.onclick=()=>download(g.pgn,g.id);b.onclick=()=>clip(g.pgn,b);
   return {card,render(){open.disabled=false;cardData(card,g);go.disabled=open.disabled}}
  }

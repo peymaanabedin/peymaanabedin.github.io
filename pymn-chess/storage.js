@@ -178,5 +178,53 @@ const PymnLibrary=(()=>{
   }catch{}
 
 
-  return {dump,replace,get revision(){return revision},open,state,list,archive,load,report,preview,find:id=>games.get(id),get ready(){return loaded},get persistent(){return !!db},initial}
+  // developed by peymaan abedinpour peymaanabedinpour.ir
+  // Detach only this event's records. A full purge also drops the matching reviews.
+  async function removeTournament(t,club,purge){
+    if(sealed)throw Error('busy');
+    const ids=new Set(t.games.map(g=>g.id)),changed=new Map();
+    for(const id of ids){
+      const old=games.get(id);if(!old)continue;
+      const g={...old};
+      delete g.eventId;delete g.round;
+      changed.set(id,g)
+    }
+    const filtered=a=>Array.isArray(a)?a.filter(g=>!ids.has(g?.id)):[];
+    const merged=a=>filtered(a).concat(purge?[]:[...changed.values()]);
+    const resetGame=ids.has(initial.game?.gameId);
+    if(db){
+      const tx=db.transaction(['state','games','reviews'],'readwrite'),done=finish(tx);
+      try{
+        const storage=tx.objectStore('state'),records=tx.objectStore('games');
+        storage.put(club,'club');
+        if(resetGame)storage.put(null,'game');
+        for(const id of ids){
+          if(purge){records.delete(id);tx.objectStore('reviews').delete(id)}
+          else if(changed.has(id))records.put(changed.get(id))
+        }
+      }catch(e){tx.abort();await done.catch(()=>{});throw e}
+      await done;
+      if(read('pendingGames'))backup('pendingGames',filtered(read('pendingGames')));
+      if(read('pending.club')?.value?.events?.some(x=>x.id===t.id))backup('pending.club',null);
+      if(read('club'))backup('club',club)
+    }else{
+      const pending=read('pendingGames');
+      if(!backup('pendingGames',merged(pending)))throw Error('quota');
+      if(!backup('club',club)){backup('pendingGames',pending);throw Error('quota')}
+      backup('pending.club',null)
+    }
+    if(read('archive'))backup('archive',filtered(read('archive')));
+    if(resetGame){
+      initial.game=null;
+      backup('pending.game',null);backup('game',null)
+    }
+    for(const id of ids){
+      if(purge){games.delete(id);memoryReviews.delete(id);backup('review.'+id,null)}
+      else if(changed.has(id))games.set(id,changed.get(id))
+    }
+    initial.club=club;revision++
+  }
+
+
+  return {removeTournament,dump,replace,get revision(){return revision},open,state,list,archive,load,report,preview,find:id=>games.get(id),get ready(){return loaded},get persistent(){return !!db},initial}
 })();
